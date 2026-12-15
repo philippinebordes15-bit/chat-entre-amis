@@ -64,7 +64,6 @@
 
     button.secondary:hover { background: #475569; }
 
-    /* PAGE DE CONNEXION */
     .login-card {
       width: 100%;
       max-width: 410px;
@@ -113,7 +112,6 @@
       margin-top: 12px;
     }
 
-    /* APPLICATION */
     #appView {
       width: 100%;
       max-width: 1020px;
@@ -263,36 +261,28 @@
       min-height: 22px;
       line-height: 1.4;
     }
-
-    .note {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 8px;
-    }
   </style>
 </head>
 <body>
 
-  <!-- ÉCRAN DE CONNEXION -->
   <section id="loginView" class="login-card">
     <h1>Connexion Salon Amis</h1>
-    <p class="login-subtitle">Entre ton identifiant et le mot de passe du salon</p>
+    <p class="login-subtitle">Identifie-toi avec ton compte</p>
 
     <div class="field">
-      <label for="loginId">Identifiant</label>
-      <input id="loginId" type="text" placeholder="ex: philippine.bordes ou vincent.montarou" autocomplete="username" />
+      <label for="loginId">Identifiant (prenom.nom)</label>
+      <input id="loginId" type="text" placeholder="prenom.nom" autocomplete="username" />
     </div>
 
     <div class="field">
       <label for="loginPass">Mot de passe</label>
-      <input id="loginPass" type="password" placeholder="chatexpose2026" autocomplete="current-password" />
+      <input id="loginPass" type="password" placeholder="••••••••••••" autocomplete="current-password" />
     </div>
 
     <button type="button" id="loginBtn">Se connecter</button>
     <div id="loginError" class="error-msg hidden"></div>
   </section>
 
-  <!-- SALON PRINCIPAL -->
   <div id="appView" class="hidden">
     <header>
       <h1>Salon Amis & Jeux</h1>
@@ -310,9 +300,6 @@
           <input id="chatInput" type="text" placeholder="Écris un message et appuie sur Entrée..." autocomplete="off" />
           <button type="button" id="sendBtn">Envoyer</button>
         </div>
-        <p class="note">
-          Ouvre ce même fichier dans un 2e onglet pour tester : connecte-toi avec <strong>philippine.bordes</strong> dans l'un et <strong>vincent.montarou</strong> dans l'autre.
-        </p>
       </section>
 
       <section class="panel">
@@ -337,231 +324,274 @@
     </main>
   </div>
 
-  <script>
-    (function () {
-      var MOT_DE_PASSE = 'chatexpose2026';
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
-      // Identifiants autorisés -> nom affiché dans le salon
-      var COMPTES_AUTORISES = {
-        'philippine.bordes': 'Philippine Bordes',
-        'vincent.montarou': 'Vincent Montarou'
-      };
+    const SUPABASE_URL = 'TON_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'TA_CLE_ANON_PUBLIQUE';
+    const DOMAINE_INTERNE = 'salon.local';
 
-      var channel = ('BroadcastChannel' in window) ? new BroadcastChannel('salon_amis_comptes_v1') : null;
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-      var loginView = document.getElementById('loginView');
-      var appView = document.getElementById('appView');
-      var loginId = document.getElementById('loginId');
-      var loginPass = document.getElementById('loginPass');
-      var loginBtn = document.getElementById('loginBtn');
-      var loginError = document.getElementById('loginError');
-      var userBadge = document.getElementById('userBadge');
-      var logoutBtn = document.getElementById('logoutBtn');
+    const loginView = document.getElementById('loginView');
+    const appView = document.getElementById('appView');
+    const loginId = document.getElementById('loginId');
+    const loginPass = document.getElementById('loginPass');
+    const loginBtn = document.getElementById('loginBtn');
+    const loginError = document.getElementById('loginError');
+    const userBadge = document.getElementById('userBadge');
+    const logoutBtn = document.getElementById('logoutBtn');
 
-      var messagesEl = document.getElementById('messages');
-      var chatInput = document.getElementById('chatInput');
-      var sendBtn = document.getElementById('sendBtn');
+    const messagesEl = document.getElementById('messages');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const renderedIds = new Set();
 
-      var currentUser = '';
+    let currentUser = '';
+    let roomSubscribed = false;
 
-      function showError(texte) {
-        loginError.textContent = texte;
-        loginError.classList.remove('hidden');
+    function showError(texte) {
+      loginError.textContent = texte;
+      loginError.classList.remove('hidden');
+    }
+
+    function hideError() {
+      loginError.textContent = '';
+      loginError.classList.add('hidden');
+    }
+
+    function formatPseudo(identifiant) {
+      return identifiant
+        .trim()
+        .toLowerCase()
+        .split('.')
+        .map((morceau) => morceau.charAt(0).toUpperCase() + morceau.slice(1))
+        .join(' ');
+    }
+
+    function ajouterMessage(row) {
+      if (row.id && renderedIds.has(row.id)) return;
+      if (row.id) renderedIds.add(row.id);
+
+      const bloc = document.createElement('div');
+      bloc.className = 'msg' + (row.is_system ? ' system' : '');
+
+      const dateObj = row.created_at ? new Date(row.created_at) : new Date();
+      const heure = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      const entete = document.createElement('div');
+      entete.className = 'meta';
+      entete.textContent = `${row.author} • ${heure}`;
+
+      const corps = document.createElement('div');
+      corps.textContent = row.content;
+
+      bloc.appendChild(entete);
+      bloc.appendChild(corps);
+      messagesEl.appendChild(bloc);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    async function ouvrirSalon(identifiant) {
+      currentUser = formatPseudo(identifiant);
+      userBadge.textContent = currentUser;
+      loginPass.value = '';
+      loginView.classList.add('hidden');
+      appView.classList.remove('hidden');
+      document.body.style.justifyContent = 'flex-start';
+
+      const { data, error } = await supabase
+        .from('messages')
+        .select('*')
+        .order('created_at', { ascending: true })
+        .limit(100);
+
+      if (error) {
+        ajouterMessage({ author: 'Système', content: `Erreur lecture : ${error.message}`, is_system: true });
+      } else if (data) {
+        data.forEach(ajouterMessage);
       }
 
-      function hideError() {
-        loginError.textContent = '';
-        loginError.classList.add('hidden');
+      if (!roomSubscribed) {
+        roomSubscribed = true;
+        supabase
+          .channel('salon-prive-messages')
+          .on(
+            'postgres_changes',
+            { event: 'INSERT', schema: 'public', table: 'messages' },
+            (payload) => ajouterMessage(payload.new)
+          )
+          .subscribe();
+      }
+    }
+
+    async function tenterConnexion() {
+      hideError();
+      const idSaisi = (loginId.value || '').trim().toLowerCase();
+      const mdpSaisi = loginPass.value || '';
+
+      if (!/^[a-zà-ÿ-]+(\.[a-zà-ÿ-]+)+$/i.test(idSaisi)) {
+        showError('Entre un identifiant valide au format prenom.nom.');
+        return;
       }
 
-      function ajouterMessage(auteur, texte, estSysteme) {
-        var bloc = document.createElement('div');
-        bloc.className = 'msg' + (estSysteme ? ' system' : '');
-
-        var heure = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-        var entete = document.createElement('div');
-        entete.className = 'meta';
-        entete.textContent = auteur + ' • ' + heure;
-
-        var corps = document.createElement('div');
-        corps.textContent = texte;
-
-        bloc.appendChild(entete);
-        bloc.appendChild(corps);
-        messagesEl.appendChild(bloc);
-        messagesEl.scrollTop = messagesEl.scrollHeight;
+      if (!mdpSaisi) {
+        showError('Entre ton mot de passe.');
+        return;
       }
 
-      function tenterConnexion() {
-        hideError();
-        var idSaisi = (loginId.value || '').trim().toLowerCase();
-        var mdpSaisi = loginPass.value || '';
-
-        if (!Object.prototype.hasOwnProperty.call(COMPTES_AUTORISES, idSaisi)) {
-          showError('Identifiant inconnu. Identifiants autorisés : philippine.bordes ou vincent.montarou.');
-          return;
-        }
-
-        if (mdpSaisi !== MOT_DE_PASSE) {
-          showError('Mot de passe incorrect. Vérifie bien : chatexpose2026');
-          return;
-        }
-
-        currentUser = COMPTES_AUTORISES[idSaisi];
-        userBadge.textContent = currentUser;
-        loginPass.value = '';
-
-        loginView.classList.add('hidden');
-        appView.classList.remove('hidden');
-        document.body.style.justifyContent = 'flex-start';
-
-        if (messagesEl.children.length === 0) {
-          ajouterMessage('Système', 'Bienvenue ' + currentUser + ' ! Tu peux écrire dans le salon et jouer.', true);
-        }
-      }
-
-      loginBtn.addEventListener('click', tenterConnexion);
-
-      loginPass.addEventListener('keydown', function (event) {
-        if (event.key === 'Enter') {
-          tenterConnexion();
-        }
+      loginBtn.disabled = true;
+      const emailTechnique = `${idSaisi}@${DOMAINE_INTERNE}`;
+      const { error } = await supabase.auth.signInWithPassword({
+        email: emailTechnique,
+        password: mdpSaisi
       });
+      loginBtn.disabled = false;
 
-      logoutBtn.addEventListener('click', function () {
-        appView.classList.add('hidden');
-        loginView.classList.remove('hidden');
-        document.body.style.justifyContent = 'center';
-      });
+      if (error) {
+        showError('Identifiant ou mot de passe incorrect.');
+        return;
+      }
 
-      function envoyerMessage() {
-        var texte = (chatInput.value || '').trim();
-        if (!texte) return;
-        var auteur = currentUser || 'Utilisateur';
-        ajouterMessage(auteur, texte, false);
-        if (channel) {
-          channel.postMessage({ type: 'chat', author: auteur, text: texte });
-        }
+      await ouvrirSalon(idSaisi);
+    }
+
+    loginBtn.addEventListener('click', tenterConnexion);
+    loginPass.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') tenterConnexion();
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+      await supabase.auth.signOut();
+      appView.classList.add('hidden');
+      loginView.classList.remove('hidden');
+      document.body.style.justifyContent = 'center';
+    });
+
+    async function envoyerMessage(texte, estSysteme = false) {
+      const propre = (texte || '').trim();
+      if (!propre) return;
+
+      const { error } = await supabase
+        .from('messages')
+        .insert({
+          author: currentUser || 'Utilisateur',
+          content: propre,
+          is_system: estSysteme
+        });
+
+      if (error) {
+        ajouterMessage({ author: 'Système', content: `Erreur envoi : ${error.message}`, is_system: true });
+      }
+    }
+
+    sendBtn.addEventListener('click', async () => {
+      const texte = chatInput.value;
+      if (!texte.trim()) return;
+      chatInput.value = '';
+      await envoyerMessage(texte, false);
+      chatInput.focus();
+    });
+
+    chatInput.addEventListener('keydown', async (event) => {
+      if (event.key === 'Enter') {
+        const texte = chatInput.value;
+        if (!texte.trim()) return;
         chatInput.value = '';
+        await envoyerMessage(texte, false);
         chatInput.focus();
       }
+    });
 
-      sendBtn.addEventListener('click', envoyerMessage);
+    // Jeu 1 : Reflex Chrono
+    const reflexPad = document.getElementById('reflexPad');
+    const reflexStatus = document.getElementById('reflexStatus');
+    let reflexState = 'idle';
+    let reflexTimer = null;
+    let goTime = 0;
+    let bestTime = null;
 
-      chatInput.addEventListener('keydown', function (event) {
-        if (event.key === 'Enter') {
-          envoyerMessage();
-        }
-      });
-
-      if (channel) {
-        channel.onmessage = function (event) {
-          if (!event.data) return;
-          if (event.data.type === 'chat') {
-            ajouterMessage(event.data.author, event.data.text, false);
-          } else if (event.data.type === 'game') {
-            ajouterMessage('Jeu', event.data.text, true);
-          }
-        };
+    reflexPad.addEventListener('click', async () => {
+      const joueur = currentUser || 'Utilisateur';
+      if (reflexState === 'idle') {
+        reflexState = 'waiting';
+        reflexPad.className = 'reflex-pad waiting';
+        reflexPad.textContent = 'Attends le VERT... ne clique pas trop tôt !';
+        reflexTimer = setTimeout(() => {
+          reflexState = 'go';
+          goTime = performance.now();
+          reflexPad.className = 'reflex-pad go';
+          reflexPad.textContent = 'MAINTENANT ! CLIQUE !';
+        }, 1200 + Math.floor(Math.random() * 2500));
+      } else if (reflexState === 'waiting') {
+        clearTimeout(reflexTimer);
+        reflexState = 'idle';
+        reflexPad.className = 'reflex-pad too-soon';
+        reflexPad.textContent = 'Trop tôt ! Clique pour réessayer.';
+        reflexStatus.textContent = `Faux départ de ${joueur}.`;
+      } else if (reflexState === 'go') {
+        const ms = Math.round(performance.now() - goTime);
+        reflexState = 'idle';
+        reflexPad.className = 'reflex-pad';
+        reflexPad.textContent = `${ms} ms ! Clique pour rejouer.`;
+        if (bestTime === null || ms < bestTime) bestTime = ms;
+        reflexStatus.textContent = `Dernier : ${ms} ms • Record : ${bestTime} ms`;
+        await envoyerMessage(`${joueur} a réagi en ${ms} ms (record : ${bestTime} ms)`, true);
       }
+    });
 
-      // Jeu 1 : Reflex Chrono
-      var reflexPad = document.getElementById('reflexPad');
-      var reflexStatus = document.getElementById('reflexStatus');
-      var reflexState = 'idle';
-      var reflexTimer = null;
-      var goTime = 0;
-      var bestTime = null;
+    // Jeu 2 : Quiz Express
+    const questions = [
+      { q: 'Quelle planète est surnommée la planète rouge ?', options: ['Vénus', 'Mars', 'Jupiter', 'Saturne'], answer: 1 },
+      { q: 'Combien font 12 × 8 ?', options: ['84', '92', '96', '108'], answer: 2 },
+      { q: 'Quel est le plus grand océan sur Terre ?', options: ['Atlantique', 'Indien', 'Arctique', 'Pacifique'], answer: 3 },
+      { q: 'Combien y a-t-il de minutes dans 2 heures ?', options: ['100', '110', '120', '140'], answer: 2 }
+    ];
 
-      reflexPad.addEventListener('click', function () {
-        var joueur = currentUser || 'Utilisateur';
-        if (reflexState === 'idle') {
-          reflexState = 'waiting';
-          reflexPad.className = 'reflex-pad waiting';
-          reflexPad.textContent = 'Attends le VERT... ne clique pas trop tôt !';
-          reflexTimer = setTimeout(function () {
-            reflexState = 'go';
-            goTime = performance.now();
-            reflexPad.className = 'reflex-pad go';
-            reflexPad.textContent = 'MAINTENANT ! CLIQUE !';
-          }, 1200 + Math.floor(Math.random() * 2500));
-        } else if (reflexState === 'waiting') {
-          clearTimeout(reflexTimer);
-          reflexState = 'idle';
-          reflexPad.className = 'reflex-pad too-soon';
-          reflexPad.textContent = 'Trop tôt ! Clique pour réessayer.';
-          reflexStatus.textContent = 'Faux départ de ' + joueur + '.';
-        } else if (reflexState === 'go') {
-          var ms = Math.round(performance.now() - goTime);
-          reflexState = 'idle';
-          reflexPad.className = 'reflex-pad';
-          reflexPad.textContent = ms + ' ms ! Clique pour rejouer.';
-          if (bestTime === null || ms < bestTime) {
-            bestTime = ms;
+    let qIndex = 0;
+    let score = 0;
+    let dejaRepondu = false;
+
+    const qEl = document.getElementById('quizQuestion');
+    const optsEl = document.getElementById('quizOptions');
+    const fbEl = document.getElementById('quizFeedback');
+    const scoreEl = document.getElementById('quizScore');
+
+    function afficherQuestion() {
+      dejaRepondu = false;
+      const item = questions[qIndex];
+      qEl.textContent = `${qIndex + 1}/${questions.length} — ${item.q}`;
+      fbEl.textContent = '';
+      optsEl.innerHTML = '';
+
+      item.options.forEach((choix, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'secondary';
+        btn.textContent = choix;
+        btn.addEventListener('click', async () => {
+          if (dejaRepondu) return;
+          dejaRepondu = true;
+          const joueur = currentUser || 'Utilisateur';
+          if (idx === item.answer) {
+            score += 10;
+            scoreEl.textContent = score;
+            fbEl.textContent = `Bonne réponse ! (+10 pts, total : ${score})`;
+            await envoyerMessage(`${joueur} a gagné +10 pts au Quiz (total : ${score} pts)`, true);
+          } else {
+            fbEl.textContent = `Raté ! La bonne réponse était : ${item.options[item.answer]}.`;
           }
-          reflexStatus.textContent = 'Dernier : ' + ms + ' ms • Record : ' + bestTime + ' ms';
-          var resume = joueur + ' a réagi en ' + ms + ' ms (record : ' + bestTime + ' ms)';
-          ajouterMessage('Jeu', resume, true);
-          if (channel) channel.postMessage({ type: 'game', text: resume });
-        }
-      });
-
-      // Jeu 2 : Quiz Express
-      var questions = [
-        { q: 'Quelle planète est surnommée la planète rouge ?', options: ['Vénus', 'Mars', 'Jupiter', 'Saturne'], answer: 1 },
-        { q: 'Combien font 12 × 8 ?', options: ['84', '92', '96', '108'], answer: 2 },
-        { q: 'Quel est le plus grand océan sur Terre ?', options: ['Atlantique', 'Indien', 'Arctique', 'Pacifique'], answer: 3 },
-        { q: 'Combien y a-t-il de minutes dans 2 heures ?', options: ['100', '110', '120', '140'], answer: 2 }
-      ];
-
-      var qIndex = 0;
-      var score = 0;
-      var dejaRepondu = false;
-
-      var qEl = document.getElementById('quizQuestion');
-      var optsEl = document.getElementById('quizOptions');
-      var fbEl = document.getElementById('quizFeedback');
-      var scoreEl = document.getElementById('quizScore');
-
-      function afficherQuestion() {
-        dejaRepondu = false;
-        var item = questions[qIndex];
-        qEl.textContent = (qIndex + 1) + '/' + questions.length + ' — ' + item.q;
-        fbEl.textContent = '';
-        optsEl.innerHTML = '';
-
-        item.options.forEach(function (choix, idx) {
-          var btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'secondary';
-          btn.textContent = choix;
-          btn.addEventListener('click', function () {
-            if (dejaRepondu) return;
-            dejaRepondu = true;
-            var joueur = currentUser || 'Utilisateur';
-            if (idx === item.answer) {
-              score += 10;
-              scoreEl.textContent = score;
-              fbEl.textContent = 'Bonne réponse ! (+10 pts, total : ' + score + ')';
-              var msgJeu = joueur + ' a gagné +10 pts au Quiz (total : ' + score + ' pts)';
-              ajouterMessage('Jeu', msgJeu, true);
-              if (channel) channel.postMessage({ type: 'game', text: msgJeu });
-            } else {
-              fbEl.textContent = 'Raté ! La bonne réponse était : ' + item.options[item.answer] + '.';
-            }
-          });
-          optsEl.appendChild(btn);
         });
-      }
-
-      document.getElementById('nextQuestionBtn').addEventListener('click', function () {
-        qIndex = (qIndex + 1) % questions.length;
-        afficherQuestion();
+        optsEl.appendChild(btn);
       });
+    }
 
+    document.getElementById('nextQuestionBtn').addEventListener('click', () => {
+      qIndex = (qIndex + 1) % questions.length;
       afficherQuestion();
-    })();
+    });
+
+    afficherQuestion();
   </script>
 </body>
 </html>
