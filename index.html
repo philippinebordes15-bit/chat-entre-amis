@@ -2,10 +2,474 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <title>Test Connexion</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Espace Élèves — Devoirs & Jeux</title>
+  <style>
+    :root {
+      --pn-green: #007d57;
+      --pn-green-dark: #005c40;
+      --pn-bg: #eef2f5;
+      --pn-card: #ffffff;
+      --pn-text: #1e293b;
+      --pn-muted: #64748b;
+      --pn-border: #cbd5e1;
+      --pn-blue: #0284c7;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --wait: #eab308;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--pn-bg);
+      color: var(--pn-text);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Bandeau supérieur style Pronote */
+    .topbar {
+      background: var(--pn-green);
+      color: #ffffff;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .brand-tag {
+      background: #ffffff;
+      color: var(--pn-green);
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .user-zone {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    /* Connexion */
+    .login-container {
+      max-width: 420px;
+      margin: 48px auto;
+      padding: 0 16px;
+    }
+
+    .login-card {
+      background: var(--pn-card);
+      border: 1px solid var(--pn-border);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    .login-head {
+      background: var(--pn-green);
+      color: #ffffff;
+      padding: 18px 20px;
+    }
+
+    .login-head h1 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    .login-head p {
+      margin: 5px 0 0;
+      font-size: 0.85rem;
+      opacity: 0.92;
+    }
+
+    .login-form {
+      padding: 20px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #334155;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--pn-border);
+      border-radius: 5px;
+      font-size: 0.95rem;
+      background: #ffffff;
+      color: var(--pn-text);
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--pn-green);
+      box-shadow: 0 0 0 3px rgba(0, 125, 87, 0.15);
+    }
+
+    button {
+      border: none;
+      border-radius: 5px;
+      padding: 9px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-green {
+      background: var(--pn-green);
+      color: #ffffff;
+    }
+
+    .btn-green:hover {
+      background: var(--pn-green-dark);
+    }
+
+    .btn-full {
+      width: 100%;
+      padding: 11px;
+    }
+
+    .btn-grey {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .btn-grey:hover {
+      background: #cbd5e1;
+    }
+
+    .btn-logout {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      padding: 6px 11px;
+      font-size: 0.84rem;
+    }
+
+    .btn-logout:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .error-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 5px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: var(--danger);
+      font-size: 0.86rem;
+    }
+
+    /* Espace principal */
+    .app-wrap {
+      max-width: 1140px;
+      margin: 20px auto 36px;
+      padding: 0 16px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--pn-card);
+      border: 1px solid var(--pn-border);
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      color: var(--pn-green);
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+
+    .subject-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .subject-row select {
+      max-width: 210px;
+    }
+
+    #messages {
+      height: 390px;
+      overflow-y: auto;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .msg {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid var(--pn-green);
+      border-radius: 5px;
+      padding: 8px 11px;
+      line-height: 1.4;
+    }
+
+    .msg.game {
+      border-left-color: var(--pn-blue);
+      background: #f0f9ff;
+    }
+
+    .msg-head {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--pn-green);
+      margin-bottom: 3px;
+    }
+
+    .msg.game .msg-head {
+      color: var(--pn-blue);
+    }
+
+    .msg-subject {
+      display: inline-block;
+      background: #ecfdf5;
+      color: var(--pn-green-dark);
+      border: 1px solid #a7f3d0;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 0.72rem;
+      margin-left: 6px;
+    }
+
+    .chat-send {
+      display: flex;
+      gap: 8px;
+    }
+
+    .chat-send input {
+      flex: 1;
+    }
+
+    /* Onglets des 5 jeux */
+    .game-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+    }
+
+    .tab-btn.active {
+      background: var(--pn-green);
+      color: #ffffff;
+    }
+
+    .game-box {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 14px;
+      background: #f8fafc;
+    }
+
+    .game-box h3 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+    }
+
+    .hint {
+      font-size: 0.86rem;
+      color: var(--pn-muted);
+      margin: 6px 0 10px;
+      line-height: 1.35;
+    }
+
+    .reflex-zone {
+      height: 86px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      border: 2px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      padding: 10px;
+      margin: 10px 0;
+    }
+
+    .reflex-zone.wait { background: #fef08a; border-color: var(--wait); }
+    .reflex-zone.go { background: #bbf7d0; border-color: var(--success); color: #14532d; }
+    .reflex-zone.early { background: #fecaca; border-color: var(--danger); color: #7f1d1d; }
+
+    .opts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    @media (max-width: 520px) {
+      .opts-grid { grid-template-columns: 1fr; }
+    }
+
+    .inline-row {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .inline-row input {
+      flex: 1;
+    }
+
+    .feedback {
+      margin-top: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      min-height: 20px;
+    }
+  </style>
 </head>
-<body style="font-family: sans-serif; padding: 24px;">
-  <h1>Test OK</h1>
-  <p>Si tu vois ce texte, le fichier HTML s'ouvre bien.</p>
-</body>
-</html>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-tag">PRONOTE STYLE</span>
+      <span>Entraide Devoirs & 5 Mini-Jeux</span>
+    </div>
+    <div id="userZone" class="user-zone hidden">
+      <span id="currentUserLabel"></span>
+      <button type="button" class="btn-logout" id="logoutBtn">Déconnexion</button>
+    </div>
+  </header>
+
+  <!-- Connexion -->
+  <div id="loginScreen" class="login-container">
+    <section class="login-card">
+      <div class="login-head">
+        <h1>Connexion espace élèves</h1>
+        <p>Identifie-toi pour accéder aux devoirs et aux jeux</p>
+      </div>
+      <div class="login-form">
+        <div class="field">
+          <label for="idInput">Identifiant</label>
+          <input id="idInput" type="text" placeholder="prenom.nom" autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="passInput">Mot de passe</label>
+          <input id="passInput" type="password" placeholder="Mot de passe" autocomplete="current-password" />
+        </div>
+        <button type="button" class="btn-green btn-full" id="loginBtn">Se connecter</button>
+        <div id="loginError" class="error-box hidden"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Application -->
+  <main id="appScreen" class="app-wrap hidden">
+    <div class="main-grid">
+
+      <!-- Chat Devoirs -->
+      <section class="panel">
+        <h2>Discussion Devoirs</h2>
+        <div class="subject-row">
+          <label for="subjectSelect" style="align-self: center; font-size: 0.86rem; font-weight: 600;">Matière :</label>
+          <select id="subjectSelect">
+            <option value="Maths">Maths</option>
+            <option value="Français">Français</option>
+            <option value="Histoire-Géo">Histoire-Géo</option>
+            <option value="SVT / Physique">SVT / Physique</option>
+            <option value="Anglais">Anglais</option>
+            <option value="Général">Général</option>
+          </select>
+        </div>
+        <div id="messages"></div>
+        <div class="chat-send">
+          <input id="msgInput" type="text" placeholder="Pose une question sur un devoir ou partage une astuce..." autocomplete="off" />
+          <button type="button" class="btn-green" id="sendMsgBtn">Envoyer</button>
+        </div>
+      </section>
+
+      <!-- 5 Mini-Jeux -->
+      <section class="panel">
+        <h2>5 Mini-Jeux (<span id="totalScore">0</span> pts)</h2>
+
+        <div class="game-tabs">
+          <button type="button" class="tab-btn active" data-game="reflex">1. Réflexe</button>
+          <button type="button" class="tab-btn" data-game="quiz">2. Quiz Devoirs</button>
+          <button type="button" class="tab-btn" data-game="math">3. Calcul</button>
+          <button type="button" class="tab-btn" data-game="word">4. Mot Mystère</button>
+          <button type="button" class="tab-btn" data-game="pfc">5. PFC</button>
+        </div>
+
+        <!-- Jeu 1 -->
+        <div id="game-reflex" class="game-box">
+          <h3>1. Réflexe Chrono</h3>
+          <p class="hint">Clique dès que la zone passe au vert.</p>
+          <div id="reflexPad" class="reflex-zone">Clique ici pour démarrer</div>
+          <div id="reflexFeedback" class="feedback">Record : aucun</div>
+        </div>
+
+        <!-- Jeu 2 -->
+        <div id="game-quiz" class="game-box hidden">
+          <h3>2. Quiz Devoirs</h3>
+          <p id="quizQ" class="hint" style="color: #1e293b; font-weight: 600;"></p>
+          <div id="quizOpts" class="opts-grid"></div>
+          <div id="quizFeedback" class="feedback"></div>
+          <button type="button" class="btn-grey" id="quizNextBtn" style="margin-top: 8px;">Question suivante</button>
+        </div>
+
+        <!-- Jeu 3 -->
+        <div id="game-math" class="game-box hidden">
