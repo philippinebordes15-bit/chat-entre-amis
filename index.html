@@ -331,6 +331,10 @@
     const SUPABASE_ANON_KEY = 'TA_CLE_ANON_PUBLIQUE';
     const DOMAINE_INTERNE = 'salon.local';
 
+    const COMPTES_RESERVES = new Map([
+      ['salamon.bulla', 'chatexpose2026']
+    ]);
+
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const loginView = document.getElementById('loginView');
@@ -437,6 +441,11 @@
 
       if (!mdpSaisi) {
         showError('Entre ton mot de passe.');
+        return;
+      }
+
+      if (COMPTES_RESERVES.has(idSaisi) && COMPTES_RESERVES.get(idSaisi) !== mdpSaisi) {
+        showError('Identifiant ou mot de passe incorrect.');
         return;
       }
 
@@ -579,19 +588,3 @@
             fbEl.textContent = `Bonne réponse ! (+10 pts, total : ${score})`;
             await envoyerMessage(`${joueur} a gagné +10 pts au Quiz (total : ${score} pts)`, true);
           } else {
-            fbEl.textContent = `Raté ! La bonne réponse était : ${item.options[item.answer]}.`;
-          }
-        });
-        optsEl.appendChild(btn);
-      });
-    }
-
-    document.getElementById('nextQuestionBtn').addEventListener('click', () => {
-      qIndex = (qIndex + 1) % questions.length;
-      afficherQuestion();
-    });
-
-    afficherQuestion();
-  </script>
-</body>
-</html>
