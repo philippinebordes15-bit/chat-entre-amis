@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Connexion — Salon de Philippine</title>
+  <title>Connexion — Salon Amis & Jeux</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -280,7 +280,7 @@
 
     <div class="field">
       <label for="loginId">Identifiant</label>
-      <input id="loginId" type="text" placeholder="philippine.bordes" autocomplete="username" />
+      <input id="loginId" type="text" placeholder="ex: philippine.bordes ou vincent.montarou" autocomplete="username" />
     </div>
 
     <div class="field">
@@ -297,7 +297,7 @@
     <header>
       <h1>Salon Amis & Jeux</h1>
       <div class="user-bar">
-        <span class="user-badge" id="userBadge">Philippine Bordes</span>
+        <span class="user-badge" id="userBadge">Utilisateur</span>
         <button type="button" class="secondary" id="logoutBtn">Déconnexion</button>
       </div>
     </header>
@@ -311,7 +311,7 @@
           <button type="button" id="sendBtn">Envoyer</button>
         </div>
         <p class="note">
-          Ouvre ce même fichier dans un 2e onglet pour tester la discussion en direct entre deux fenêtres.
+          Ouvre ce même fichier dans un 2e onglet pour tester : connecte-toi avec <strong>philippine.bordes</strong> dans l'un et <strong>vincent.montarou</strong> dans l'autre.
         </p>
       </section>
 
@@ -340,7 +340,14 @@
   <script>
     (function () {
       var MOT_DE_PASSE = 'chatexpose2026';
-      var channel = ('BroadcastChannel' in window) ? new BroadcastChannel('salon_philippine_v1') : null;
+
+      // Identifiants autorisés -> nom affiché dans le salon
+      var COMPTES_AUTORISES = {
+        'philippine.bordes': 'Philippine Bordes',
+        'vincent.montarou': 'Vincent Montarou'
+      };
+
+      var channel = ('BroadcastChannel' in window) ? new BroadcastChannel('salon_amis_comptes_v1') : null;
 
       var loginView = document.getElementById('loginView');
       var appView = document.getElementById('appView');
@@ -367,16 +374,6 @@
         loginError.classList.add('hidden');
       }
 
-      function formatPseudo(identifiant) {
-        var propre = identifiant.trim().toLowerCase();
-        if (propre === 'philippine.bordes') {
-          return 'Philippine Bordes';
-        }
-        return propre.split('.').map(function (morceau) {
-          return morceau.charAt(0).toUpperCase() + morceau.slice(1);
-        }).join(' ');
-      }
-
       function ajouterMessage(auteur, texte, estSysteme) {
         var bloc = document.createElement('div');
         bloc.className = 'msg' + (estSysteme ? ' system' : '');
@@ -401,8 +398,8 @@
         var idSaisi = (loginId.value || '').trim().toLowerCase();
         var mdpSaisi = loginPass.value || '';
 
-        if (!/^[a-zà-ÿ-]+\.[a-zà-ÿ-]+$/i.test(idSaisi)) {
-          showError('Entre un identifiant sous la forme prenom.nom (ex: philippine.bordes).');
+        if (!Object.prototype.hasOwnProperty.call(COMPTES_AUTORISES, idSaisi)) {
+          showError('Identifiant inconnu. Identifiants autorisés : philippine.bordes ou vincent.montarou.');
           return;
         }
 
@@ -411,7 +408,7 @@
           return;
         }
 
-        currentUser = formatPseudo(idSaisi);
+        currentUser = COMPTES_AUTORISES[idSaisi];
         userBadge.textContent = currentUser;
         loginPass.value = '';
 
@@ -420,7 +417,7 @@
         document.body.style.justifyContent = 'flex-start';
 
         if (messagesEl.children.length === 0) {
-          ajouterMessage('Système', 'Bienvenue ' + currentUser + ' ! Tu peux écrire à tes amis et lancer un jeu.', true);
+          ajouterMessage('Système', 'Bienvenue ' + currentUser + ' ! Tu peux écrire dans le salon et jouer.', true);
         }
       }
 
@@ -441,7 +438,7 @@
       function envoyerMessage() {
         var texte = (chatInput.value || '').trim();
         if (!texte) return;
-        var auteur = currentUser || 'Philippine Bordes';
+        var auteur = currentUser || 'Utilisateur';
         ajouterMessage(auteur, texte, false);
         if (channel) {
           channel.postMessage({ type: 'chat', author: auteur, text: texte });
@@ -478,7 +475,7 @@
       var bestTime = null;
 
       reflexPad.addEventListener('click', function () {
-        var joueur = currentUser || 'Philippine Bordes';
+        var joueur = currentUser || 'Utilisateur';
         if (reflexState === 'idle') {
           reflexState = 'waiting';
           reflexPad.className = 'reflex-pad waiting';
@@ -542,7 +539,7 @@
           btn.addEventListener('click', function () {
             if (dejaRepondu) return;
             dejaRepondu = true;
-            var joueur = currentUser || 'Philippine Bordes';
+            var joueur = currentUser || 'Utilisateur';
             if (idx === item.answer) {
               score += 10;
               scoreEl.textContent = score;
