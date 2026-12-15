@@ -1,269 +1,90 @@
-<script type="module">
-    const SUPABASE_URL = 'TON_SUPABASE_URL';
-    const SUPABASE_ANON_KEY = 'TA_CLE_ANON_PUBLIQUE';
-    const MOT_DE_PASSE_COMMUN = 'chatexpose2026';
+<script>
+    (function () {
+      const MOT_DE_PASSE_COMMUN = 'chatexpose2026';
+      const loginView = document.getElementById('loginView');
+      const appView = document.getElementById('appView');
+      const loginForm = document.getElementById('loginForm');
+      const loginIdInput = document.getElementById('loginId');
+      const loginPassInput = document.getElementById('loginPass');
+      const loginError = document.getElementById('loginError');
+      const currentUserBadge = document.getElementById('currentUserBadge');
+      const logoutBtn = document.getElementById('logoutBtn');
+      const messagesEl = document.getElementById('messages');
+      const chatForm = document.getElementById('chatForm');
+      const chatInput = document.getElementById('chatInput');
 
-    const loginView = document.getElementById('loginView');
-    const appView = document.getElementById('appView');
-    const loginForm = document.getElementById('loginForm');
-    const loginIdInput = document.getElementById('loginId');
-    const loginPassInput = document.getElementById('loginPass');
-    const loginError = document.getElementById('loginError');
-    const currentUserBadge = document.getElementById('currentUserBadge');
-    const logoutBtn = document.getElementById('logoutBtn');
+      if (!loginForm) return;
 
-    const messagesEl = document.getElementById('messages');
-    const chatForm = document.getElementById('chatForm');
-    const chatInput = document.getElementById('chatInput');
-    const renderedIds = new Set();
+      let currentDisplayName = '';
 
-    let currentDisplayName = '';
-    let supabaseClient = null;
-    let chatInitialized = false;
-
-    function formatIdentifiant(rawId) {
-      return rawId
-        .trim()
-        .toLowerCase()
-        .split('.')
-        .map(part => part.charAt(0).toUpperCase() + part.slice(1))
-        .join(' ');
-    }
-
-    function showLoginError(msg) {
-      loginError.textContent = msg;
-      loginError.classList.remove('hidden');
-    }
-
-    function renderMessage(row) {
-      if (row.id && renderedIds.has(row.id)) return;
-      if (row.id) renderedIds.add(row.id);
-
-      const div = document.createElement('div');
-      div.className = 'msg' + (row.is_system ? ' system' : '');
-      const dateObj = row.created_at ? new Date(row.created_at) : new Date();
-      const time = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-      const meta = document.createElement('div');
-      meta.className = 'meta';
-      meta.textContent = `${row.author} • ${time}`;
-
-      const body = document.createElement('div');
-      body.textContent = row.content;
-
-      div.appendChild(meta);
-      div.appendChild(body);
-      messagesEl.appendChild(div);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-    }
-
-    async function initSupabaseIfConfigured() {
-      if (chatInitialized) return;
-      chatInitialized = true;
-
-      if (
-        !SUPABASE_URL.startsWith('https://') ||
-        SUPABASE_URL.includes('TON_SUPABASE_URL') ||
-        !TA_CLE_VALIDE(SUPABASE_ANON_KEY)
-      ) {
-        renderMessage({
-          author: 'Système',
-          content: 'Connexion ok ! Ajoute ton URL et ta clé publique Supabase dans le code pour activer le chat en ligne.',
-          is_system: true
-        });
-        return;
+      function showError(msg) {
+        if (!loginError) return;
+        loginError.textContent = msg;
+        loginError.classList.remove('hidden');
       }
 
-      try {
-        const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
-        supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      function formatName(rawId) {
+        return rawId
+          .trim()
+          .toLowerCase()
+          .split('.')
+          .map(p => p.charAt(0).toUpperCase() + p.slice(1))
+          .join(' ');
+      }
 
-        const { data, error } = await supabaseClient
-          .from('messages')
-          .select('*')
-          .order('created_at', { ascending: true })
-          .limit(100);
+      function addLocalMsg(author, text, isSystem = false) {
+        if (!messagesEl) return;
+        const div = document.createElement('div');
+        div.className = 'msg' + (isSystem ? ' system' : '');
+        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        div.innerHTML = `<div class="meta">${author} • ${time}</div><div>${text}</div>`;
+        messagesEl.appendChild(div);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
 
-        if (error) {
-          renderMessage({ author: 'Système', content: `Erreur Supabase : ${error.message}`, is_system: true });
+      loginForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (loginError) loginError.classList.add('hidden');
+
+        const rawId = (loginIdInput ? loginIdInput.value : '').trim().toLowerCase();
+        const pass = loginPassInput ? loginPassInput.value : '';
+
+        if (!/^[a-zà-ÿ-]{2,}\.[a-zà-ÿ-]{2,}$/i.test(rawId)) {
+          showError('Utilise le format prenom.nom (ex: lucas.martin).');
           return;
         }
 
-        data.forEach(renderMessage);
+        if (pass !== MOT_DE_PASSE_COMMUN) {
+          showError('Mot de passe incorrect.');
+          if (loginPassInput) loginPassInput.value = '';
+          return;
+        }
 
-        supabaseClient
-          .channel('public-messages-room')
-          .on(
-            'postgres_changes',
-            { event: 'INSERT', schema: 'public', table: 'messages' },
-            (payload) => renderMessage(payload.new)
-          )
-          .subscribe();
-      } catch (err) {
-        renderMessage({
-          author: 'Système',
-          content: `Impossible de charger Supabase (${err.message}). Vérifie ta connexion ou héberge la page.`,
-          is_system: true
+        currentDisplayName = formatName(rawId);
+        if (currentUserBadge) currentUserBadge.textContent = currentDisplayName;
+        if (loginPassInput) loginPassInput.value = '';
+        if (loginView) loginView.classList.add('hidden');
+        if (appView) appView.classList.remove('hidden');
+        document.body.style.justifyContent = 'flex-start';
+        addLocalMsg('Système', `Connecté en tant que ${currentDisplayName}.`, true);
+      });
+
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', function () {
+          if (appView) appView.classList.add('hidden');
+          if (loginView) loginView.classList.remove('hidden');
+          document.body.style.justifyContent = 'center';
         });
       }
-    }
 
-    function TA_CLE_VALIDE(key) {
-      return Boolean(key) && !key.includes('TA_CLE_ANON_PUBLIQUE');
-    }
-
-    async function sendToRoom(author, content, isSystem = false) {
-      if (!supabaseClient) {
-        renderMessage({ author, content, is_system: isSystem, created_at: new Date().toISOString() });
-        return;
+      if (chatForm && chatInput) {
+        chatForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const txt = chatInput.value.trim();
+          if (!txt) return;
+          chatInput.value = '';
+          addLocalMsg(currentDisplayName || 'Moi', txt, false);
+        });
       }
-
-      const { error } = await supabaseClient
-        .from('messages')
-        .insert({ author, content, is_system: isSystem });
-
-      if (error) {
-        renderMessage({ author: 'Système', content: `Erreur d'envoi : ${error.message}`, is_system: true });
-      }
-    }
-
-    loginForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      loginError.classList.add('hidden');
-
-      const rawId = loginIdInput.value.trim().toLowerCase();
-      const password = loginPassInput.value;
-      const idPattern = /^[a-zà-ÿ-]{2,}\.[a-zà-ÿ-]{2,}$/i;
-
-      if (!idPattern.test(rawId)) {
-        showLoginError('Utilise le format prenom.nom (ex: lucas.martin).');
-        return;
-      }
-
-      if (password !== MOT_DE_PASSE_COMMUN) {
-        showLoginError('Mot de passe incorrect.');
-        loginPassInput.value = '';
-        return;
-      }
-
-      currentDisplayName = formatIdentifiant(rawId);
-      currentUserBadge.textContent = currentDisplayName;
-      loginPassInput.value = '';
-      loginView.classList.add('hidden');
-      appView.classList.remove('hidden');
-      document.body.style.justifyContent = 'flex-start';
-
-      await initSupabaseIfConfigured();
-    });
-
-    logoutBtn.addEventListener('click', () => {
-      appView.classList.add('hidden');
-      loginView.classList.remove('hidden');
-      document.body.style.justifyContent = 'center';
-    });
-
-    chatForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const text = chatInput.value.trim();
-      if (!text) return;
-      chatInput.value = '';
-      await sendToRoom(currentDisplayName, text, false);
-    });
-
-    // --- JEU 1 : REFLEX CHRONO ---
-    const reflexPad = document.getElementById('reflexPad');
-    const reflexStatus = document.getElementById('reflexStatus');
-    let reflexState = 'idle';
-    let reflexTimer = null;
-    let goTimestamp = 0;
-    let bestReflexMs = null;
-
-    reflexPad.addEventListener('click', async () => {
-      if (reflexState === 'idle') {
-        reflexState = 'waiting';
-        reflexPad.className = 'reflex-pad waiting';
-        reflexPad.textContent = 'Attends le VERT... ne clique pas trop tôt !';
-        const delay = 1200 + Math.floor(Math.random() * 2600);
-        reflexTimer = setTimeout(() => {
-          reflexState = 'go';
-          goTimestamp = performance.now();
-          reflexPad.className = 'reflex-pad go';
-          reflexPad.textContent = 'MAINTENANT ! CLIQUE !';
-        }, delay);
-      } else if (reflexState === 'waiting') {
-        clearTimeout(reflexTimer);
-        reflexState = 'idle';
-        reflexPad.className = 'reflex-pad too-soon';
-        reflexPad.textContent = 'Trop tôt ! Clique pour réessayer.';
-        reflexStatus.textContent = `Faux départ de ${currentDisplayName}.`;
-      } else if (reflexState === 'go') {
-        const reactionMs = Math.round(performance.now() - goTimestamp);
-        reflexState = 'idle';
-        reflexPad.className = 'reflex-pad';
-        reflexPad.textContent = `${reactionMs} ms ! Clique pour rejouer.`;
-
-        if (bestReflexMs === null || reactionMs < bestReflexMs) {
-          bestReflexMs = reactionMs;
-        }
-        reflexStatus.textContent = `Dernier : ${reactionMs} ms • Ton record : ${bestReflexMs} ms`;
-        await sendToRoom('Jeu', `⚡ ${currentDisplayName} a réagi en ${reactionMs} ms (record perso : ${bestReflexMs} ms)`, true);
-      }
-    });
-
-    // --- JEU 2 : QUIZ EXPRESS ---
-    const questions = [
-      { q: "Quelle planète est surnommée la planète rouge ?", options: ["Vénus", "Mars", "Jupiter", "Saturne"], answer: 1 },
-      { q: "Combien font 12 × 8 ?", options: ["84", "92", "96", "108"], answer: 2 },
-      { q: "Quel est l'océan le plus vaste sur Terre ?", options: ["Atlantique", "Indien", "Arctique", "Pacifique"], answer: 3 },
-      { q: "Quel langage s'exécute directement dans le navigateur web ?", options: ["Python", "JavaScript", "C++", "SQL"], answer: 1 },
-      { q: "Combien y a-t-il de minutes dans 2 heures et demie ?", options: ["120", "135", "150", "180"], answer: 2 }
-    ];
-
-    let currentQIndex = 0;
-    let quizScore = 0;
-    let answeredCurrent = false;
-
-    const quizQuestionEl = document.getElementById('quizQuestion');
-    const quizOptionsEl = document.getElementById('quizOptions');
-    const quizFeedbackEl = document.getElementById('quizFeedback');
-    const quizScoreEl = document.getElementById('quizScore');
-
-    function renderQuestion() {
-      answeredCurrent = false;
-      const item = questions[currentQIndex];
-      quizQuestionEl.textContent = `${currentQIndex + 1}/${questions.length} — ${item.q}`;
-      quizFeedbackEl.textContent = '';
-      quizOptionsEl.innerHTML = '';
-
-      item.options.forEach((opt, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'secondary';
-        btn.textContent = opt;
-        btn.addEventListener('click', () => selectAnswer(idx));
-        quizOptionsEl.appendChild(btn);
-      });
-    }
-
-    async function selectAnswer(choiceIdx) {
-      if (answeredCurrent) return;
-      answeredCurrent = true;
-      const item = questions[currentQIndex];
-
-      if (choiceIdx === item.answer) {
-        quizScore += 10;
-        quizScoreEl.textContent = quizScore;
-        quizFeedbackEl.textContent = `Bonne réponse ! (+10 pts, total : ${quizScore})`;
-        await sendToRoom('Jeu', `🧠 ${currentDisplayName} a marqué +10 pts au Quiz (${quizScore} pts au total)`, true);
-      } else {
-        quizFeedbackEl.textContent = `Raté ! La bonne réponse était : ${item.options[item.answer]}.`;
-      }
-    }
-
-    document.getElementById('nextQuestionBtn').addEventListener('click', () => {
-      currentQIndex = (currentQIndex + 1) % questions.length;
-      renderQuestion();
-    });
-
-    renderQuestion();
+    })();
   </script>
