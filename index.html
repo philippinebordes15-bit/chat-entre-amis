@@ -3,111 +3,601 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Q.G. des Amis — Connexion, Chat & 5 Jeux</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <title>Connexion — Salon Amis & Jeux+</title>
   <style>
     :root {
       --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-2: #0b1120;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #6366f1;
-      --accent-hover: #4f46e5;
-      --green: #22c55e;
-      --red: #ef4444;
-      --border: rgba(148, 163, 184, 0.18);
-      --radius: 16px;
+      --border: #334155;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --wait: #eab308;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
 
     body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top left, #1e1b4b, var(--bg) 55%);
+      margin: 0;
+      background: var(--bg);
       color: var(--text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
     }
 
-    /* PAGE DE CONNEXION */
-    #loginScreen {
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 20px;
+    .hidden { display: none !important; }
+
+    input, button {
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      font-size: 0.95rem;
     }
 
+    input {
+      background: var(--bg);
+      color: var(--text);
+      width: 100%;
+    }
+
+    button {
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--accent-hover); color: white; }
+
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+
+    button.secondary:hover { background: #475569; }
+
+    /* ÉCRAN DE CONNEXION */
     .login-card {
       width: 100%;
-      max-width: 410px;
-      background: rgba(30, 41, 59, 0.94);
+      max-width: 400px;
+      background: var(--card);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 28px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
     }
 
     .login-card h1 {
-      font-size: 1.45rem;
-      margin-bottom: 6px;
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+      text-align: center;
     }
 
-    .login-card p {
+    .login-subtitle {
+      margin: 0 0 20px;
+      font-size: 0.88rem;
       color: var(--muted);
-      font-size: 0.9rem;
-      margin-bottom: 20px;
+      text-align: center;
     }
 
     .field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
       margin-bottom: 14px;
     }
 
     .field label {
-      font-size: 0.84rem;
+      display: block;
+      font-size: 0.85rem;
       color: var(--muted);
-      font-weight: 600;
+      margin-bottom: 6px;
     }
 
-    .error-text {
+    .login-card button[type="submit"] {
+      width: 100%;
+      margin-top: 6px;
+      padding: 11px;
+    }
+
+    .error-msg {
       color: #fca5a5;
       background: rgba(239, 68, 68, 0.15);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      padding: 10px 12px;
-      border-radius: 10px;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      padding: 8px 10px;
+      border-radius: 8px;
       font-size: 0.85rem;
-      margin-bottom: 14px;
-      display: none;
+      margin-top: 12px;
     }
 
-    /* APP PRINCIPALE (MASQUEE TANT QUE NON CONNECTE) */
-    #appScreen {
-      display: none;
-      flex: 1;
-      flex-direction: column;
+    /* APPLICATION PRINCIPALE */
+    #appView {
+      width: 100%;
+      max-width: 1020px;
+      align-self: stretch;
+      margin: 0 auto;
     }
 
     header {
+      width: 100%;
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       gap: 12px;
-      padding: 16px 24px;
-      background: rgba(15, 23, 42, 0.85);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+      background: var(--card);
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
     }
 
-    .brand {
+    header h1 { font-size: 1.15rem; margin: 0; }
+
+    .user-bar {
       display: flex;
       align-items: center;
       gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    .user-badge {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    #messages {
+      height: 390px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-right: 4px;
+    }
+
+    .msg {
+      background: var(--bg);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      line-height: 1.4;
+    }
+
+    .msg .meta {
+      font-size: 0.78rem;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .msg.system .meta { color: var(--success); }
+
+    .chat-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .chat-form input { flex: 1; }
+
+    .game-section {
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .game-section:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .reflex-pad {
+      width: 100%;
+      height: 95px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      margin: 10px 0;
+      padding: 10px;
+      background: #334155;
+      color: var(--text);
+      border: 2px solid var(--border);
+      transition: background 0.15s ease;
+    }
+
+    .reflex-pad.waiting { background: #854d0e; border-color: var(--wait); }
+    .reflex-pad.go { background: #15803d; border-color: var(--success); }
+    .reflex-pad.too-soon { background: #991b1b; border-color: var(--danger); }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    @media (max-width: 500px) {
+      .quiz-options { grid-template-columns: 1fr; }
+    }
+
+    .status {
+      font-size: 0.9rem;
+      color: var(--muted);
+      min-height: 22px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PAGE DE CONNEXION -->
+  <section id="loginView" class="login-card">
+    <h1>🔐 Espace Amis</h1>
+    <p class="login-subtitle">Connecte-toi pour accéder au salon et aux jeux</p>
+
+    <form id="loginForm">
+      <div class="field">
+        <label for="loginId">Identifiant (prenom.nom)</label>
+        <input id="loginId" type="text" placeholder="ex: lucas.martin" autocomplete="username" required />
+      </div>
+
+      <div class="field">
+        <label for="loginPass">Mot de passe</label>
+        <input id="loginPass" type="password" placeholder="••••••••••••" autocomplete="current-password" required />
+      </div>
+
+      <button type="submit">Se connecter</button>
+      <div id="loginError" class="error-msg hidden"></div>
+    </form>
+  </section>
+
+  <!-- SALON & JEUX (CACHÉ AVANT CONNEXION) -->
+  <div id="appView" class="hidden">
+    <header>
+      <h1>💬 Salon Amis & Jeux+</h1>
+      <div class="user-bar">
+        <span class="user-badge" id="currentUserBadge">Utilisateur</span>
+        <button type="button" class="secondary" id="logoutBtn">Déconnexion</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="panel">
+        <h2>Discussion & Fil des scores (en ligne)</h2>
+        <div id="messages"></div>
+        <form class="chat-form" id="chatForm">
+          <input id="chatInput" type="text" placeholder="Écris un message..." autocomplete="off" required />
+          <button type="submit">Envoyer</button>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>Mini-Jeux</h2>
+
+        <div class="game-section">
+          <h3>⚡ Reflex Chrono</h3>
+          <div id="reflexPad" class="reflex-pad">Clique ici pour lancer un test de réflexe</div>
+          <div class="status" id="reflexStatus">Meilleur temps : aucun encore.</div>
+        </div>
+
+        <div class="game-section">
+          <h3>🧠 Quiz Express (<span id="quizScore">0</span> pts)</h3>
+          <div class="status" id="quizQuestion" style="color: var(--text); font-weight: 600;"></div>
+          <div class="quiz-options" id="quizOptions"></div>
+          <div class="status" id="quizFeedback"></div>
+          <div style="margin-top: 6px;">
+            <button type="button" class="secondary" id="nextQuestionBtn">Question suivante</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    // REMPLACE CES DEUX VALEURS PAR LES TIENNES :
+    const SUPABASE_URL = 'TON_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'TA_CLE_ANON_PUBLIQUE';
+
+    const MOT_DE_PASSE_COMMUN = 'chatexpose2026';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Éléments de connexion
+    const loginView = document.getElementById('loginView');
+    const appView = document.getElementById('appView');
+    const loginForm = document.getElementById('loginForm');
+    const loginIdInput = document.getElementById('loginId');
+    const loginPassInput = document.getElementById('loginPass');
+    const loginError = document.getElementById('loginError');
+    const currentUserBadge = document.getElementById('currentUserBadge');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    // Éléments du chat
+    const messagesEl = document.getElementById('messages');
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    const renderedIds = new Set();
+
+    let currentDisplayName = '';
+    let chatInitialized = false;
+
+    function formatIdentifiant(rawId) {
+      // Transforme "prenom.nom" en "Prenom Nom"
+      return rawId
+        .trim()
+        .toLowerCase()
+        .split('.')
+        .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(' ');
+    }
+
+    function showLoginError(msg) {
+      loginError.textContent = msg;
+      loginError.classList.remove('hidden');
+    }
+
+    function enterApp(rawId) {
+      currentDisplayName = formatIdentifiant(rawId);
+      sessionStorage.setItem('salon_user_id', rawId.trim().toLowerCase());
+      currentUserBadge.textContent = currentDisplayName;
+      loginView.classList.add('hidden');
+      appView.classList.remove('hidden');
+      document.body.style.justifyContent = 'flex-start';
+
+      if (!chatInitialized) {
+        chatInitialized = true;
+        initChat();
+      }
+    }
+
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      loginError.classList.add('hidden');
+
+      const rawId = loginIdInput.value.trim().toLowerCase();
+      const password = loginPassInput.value;
+
+      // Vérifie le format prenom.nom (au moins 2 lettres, un point, au moins 2 lettres)
+      const idPattern = /^[a-zà-ÿ-]{2,}\.[a-zà-ÿ-]{2,}$/i;
+      if (!idPattern.test(rawId)) {
+        showLoginError('Identifiant invalide : utilise le format prenom.nom (ex: lucas.martin).');
+        return;
+      }
+
+      if (password !== MOT_DE_PASSE_COMMUN) {
+        showLoginError('Mot de passe incorrect.');
+        return;
+      }
+
+      enterApp(rawId);
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      sessionStorage.removeItem('salon_user_id');
+      loginPassInput.value = '';
+      appView.classList.add('hidden');
+      loginView.classList.remove('hidden');
+      document.body.style.justifyContent = 'center';
+    });
+
+    // Reconnexion automatique tant que l'onglet reste ouvert
+    const savedUser = sessionStorage.getItem('salon_user_id');
+    if (savedUser) {
+      enterApp(savedUser);
+    }
+
+    function renderMessage(row) {
+      if (row.id && renderedIds.has(row.id)) return;
+      if (row.id) renderedIds.add(row.id);
+
+      const div = document.createElement('div');
+      div.className = 'msg' + (row.is_system ? ' system' : '');
+      const dateObj = row.created_at ? new Date(row.created_at) : new Date();
+      const time = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = `${row.author} • ${time}`;
+
+      const body = document.createElement('div');
+      body.textContent = row.content;
+
+      div.appendChild(meta);
+      div.appendChild(body);
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    async function sendToRoom(author, content, isSystem = false) {
+      const { error } = await supabase
+        .from('messages')
+        .insert({ author, content, is_system: isSystem });
+
+      if (error) {
+        renderMessage({
+          author: 'Système',
+          content: `Erreur Supabase : ${error.message}`,
+          is_system: true
+        });
+      }
+    }
+
+    async function initChat() {
+      const { data, error } = await supabase
+        .from('messages')
+        .select('*')
+        .order('created_at', { ascending: true })
+        .limit(100);
+
+      if (error) {
+        renderMessage({
+          author: 'Système',
+          content: `Vérifie ton URL/clé Supabase et le script SQL (${error.message}).`,
+          is_system: true
+        });
+        return;
+      }
+
+      data.forEach(renderMessage);
+
+      supabase
+        .channel('public-messages-room')
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'messages' },
+          (payload) => renderMessage(payload.new)
+        )
+        .subscribe();
+    }
+
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text) return;
+      chatInput.value = '';
+      await sendToRoom(currentDisplayName, text, false);
+    });
+
+    // --- JEU 1 : REFLEX CHRONO ---
+    const reflexPad = document.getElementById('reflexPad');
+    const reflexStatus = document.getElementById('reflexStatus');
+    let reflexState = 'idle';
+    let reflexTimer = null;
+    let goTimestamp = 0;
+    let bestReflexMs = null;
+
+    reflexPad.addEventListener('click', async () => {
+      if (reflexState === 'idle') {
+        reflexState = 'waiting';
+        reflexPad.className = 'reflex-pad waiting';
+        reflexPad.textContent = 'Attends le VERT... ne clique pas trop tôt !';
+        const delay = 1200 + Math.floor(Math.random() * 2600);
+        reflexTimer = setTimeout(() => {
+          reflexState = 'go';
+          goTimestamp = performance.now();
+          reflexPad.className = 'reflex-pad go';
+          reflexPad.textContent = 'MAINTENANT ! CLIQUE !';
+        }, delay);
+      } else if (reflexState === 'waiting') {
+        clearTimeout(reflexTimer);
+        reflexState = 'idle';
+        reflexPad.className = 'reflex-pad too-soon';
+        reflexPad.textContent = 'Trop tôt ! Clique pour réessayer.';
+        reflexStatus.textContent = `Faux départ de ${currentDisplayName}.`;
+      } else if (reflexState === 'go') {
+        const reactionMs = Math.round(performance.now() - goTimestamp);
+        reflexState = 'idle';
+        reflexPad.className = 'reflex-pad';
+        reflexPad.textContent = `${reactionMs} ms ! Clique pour rejouer.`;
+
+        if (bestReflexMs === null || reactionMs < bestReflexMs) {
+          bestReflexMs = reactionMs;
+        }
+        reflexStatus.textContent = `Dernier : ${reactionMs} ms • Ton record : ${bestReflexMs} ms`;
+        await sendToRoom('Jeu', `⚡ ${currentDisplayName} a réagi en ${reactionMs} ms (record perso : ${bestReflexMs} ms)`, true);
+      }
+    });
+
+    // --- JEU 2 : QUIZ EXPRESS ---
+    const questions = [
+      { q: "Quelle planète est surnommée la planète rouge ?", options: ["Vénus", "Mars", "Jupiter", "Saturne"], answer: 1 },
+      { q: "Combien font 12 × 8 ?", options: ["84", "92", "96", "108"], answer: 2 },
+      { q: "Quel est l'océan le plus vaste sur Terre ?", options: ["Atlantique", "Indien", "Arctique", "Pacifique"], answer: 3 },
+      { q: "Quel langage s'exécute directement dans le navigateur web ?", options: ["Python", "JavaScript", "C++", "SQL"], answer: 1 },
+      { q: "Combien y a-t-il de minutes dans 2 heures et demie ?", options: ["120", "135", "150", "180"], answer: 2 }
+    ];
+
+    let currentQIndex = 0;
+    let quizScore = 0;
+    let answeredCurrent = false;
+
+    const quizQuestionEl = document.getElementById('quizQuestion');
+    const quizOptionsEl = document.getElementById('quizOptions');
+    const quizFeedbackEl = document.getElementById('quizFeedback');
+    const quizScoreEl = document.getElementById('quizScore');
+
+    function renderQuestion() {
+      answeredCurrent = false;
+      const item = questions[currentQIndex];
+      quizQuestionEl.textContent = `${currentQIndex + 1}/${questions.length} — ${item.q}`;
+      quizFeedbackEl.textContent = '';
+      quizOptionsEl.innerHTML = '';
+
+      item.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'secondary';
+        btn.textContent = opt;
+        btn.addEventListener('click', () => selectAnswer(idx));
+        quizOptionsEl.appendChild(btn);
+      });
+    }
+
+    async function selectAnswer(choiceIdx) {
+      if (answeredCurrent) return;
+      answeredCurrent = true;
+      const item = questions[currentQIndex];
+
+      if (choiceIdx === item.answer) {
+        quizScore += 10;
+        quizScoreEl.textContent = quizScore;
+        quizFeedbackEl.textContent = `Bonne réponse ! (+10 pts, total : ${quizScore})`;
+        await sendToRoom('Jeu', `🧠 ${currentDisplayName} a marqué +10 pts au Quiz (${quizScore} pts au total)`, true);
+      } else {
+        quizFeedbackEl.textContent = `Raté ! La bonne réponse était : ${item.options[item.answer]}.`;
+      }
+    }
+
+    document.getElementById('nextQuestionBtn').addEventListener('click', () => {
+      currentQIndex = (currentQIndex + 1) % questions.length;
+      renderQuestion();
+    });
+
+    renderQuestion();
+  </script>
+</body>
+</html>
