@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Q.G. des Amis — Chat & 5 Jeux</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1120;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --border: rgba(148, 163, 184, 0.18);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top left, #1e1b4b, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand span.badge {
+      font-size: 0.72rem;
+      background: rgba(99, 102, 241, 0.2);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.4);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .user-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input, select, button {
+      font-family: inherit;
+      font-size: 0.92rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      outline: none;
+    }
+
+    input, select {
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 12px;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      padding: 8px 14px;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.secondary {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    button.secondary:hover:not(:disabled) {
+      background: #283548;
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(310px, 380px) 1fr;
+      gap: 20px;
+      padding: 20px 24px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    /* CHAT */
+    .chat-card {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 115px);
+      min-height: 520px;
+    }
+
+    @media (max-width: 900px) {
+      .chat-card {
+        height: 440px;
+      }
+    }
+
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .chat-header h2 {
+      font-size: 1.05rem;
+    }
+
+    .chat-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+      margin-bottom: 12px;
+    }
+
+    .msg {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 12px;
+      max-width: 90%;
+      word-break: break-word;
+    }
+
+    .msg.mine {
+      align-self: flex-end;
+      background: rgba(99, 102, 241, 0.22);
+      border-color: rgba(99, 102, 241, 0.45);
+    }
+
+    .msg.system {
+      align-self: center;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.8rem;
+      padding: 2px 6px;
+    }
+
+    .msg-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .chat-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .chat-form input {
+      flex: 1;
+    }
+
+    /* JEUX */
+    .games-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      background: var(--panel-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 9px 13px;
+      font-size: 0.88rem;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .game-panel {
+      display: none;
+    }
+
+    .game-panel.active {
+      display: block;
+    }
+
+    .game-title {
+      font-size: 1.25rem;
+      margin-bottom: 6px;
+    }
+
+    .game-desc {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 16px;
+    }
+
+    .scoreboard {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 12px;
+      min-width: 110px;
+    }
+
+    .stat span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .stat strong {
+      font-size: 1.2rem;
+    }
+
+    .status-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      margin: 14px 0;
+      font-weight: 600;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* MORPION */
+    .ttt-board {
+      display: grid;
+      grid-template-columns: repeat(3, 88px);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .ttt-cell {
+      width: 88px;
+      height: 88px;
+      font-size: 2rem;
+      font-weight: 800;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+    }
+
+    .ttt-cell:hover:not(:disabled) {
+      background: #172554;
+    }
+
+    /* QUIZ */
+    .quiz-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    /* REFLEXE */
+    .reflex-pad {
+      height: 180px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      background: linear-gradient(135deg, #312e81, #1e1b4b);
+      border: 2px dashed rgba(165, 180, 252, 0.45);
+      margin: 12px 0;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .reflex-pad.active-hunt {
+      background: linear-gradient(135deg, #15803d, #166534);
+      border-style: solid;
+      border-color: #86efac;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      padding: 10px 16px 18px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>🎮 Q.G. des Amis</span>
+      <span class="badge">Chat + 5 Jeux</span>
+    </div>
+    <div class="user-controls">
+      <label for="pseudoInput" style="font-size:0.85rem;color:var(--muted);">Pseudo :</label>
+      <input id="pseudoInput" type="text" maxlength="18" placeholder="Ton pseudo" />
+      <select id="roomSelect" title="Salon">
+        <option value="salon-general">Salon : Général</option>
+        <option value="salon-gaming">Salon : Gaming</option>
+        <option value="salon-chill">Salon : Chill</option>
+      </select>
+      <button id="clearChatBtn" class="secondary" type="button">Effacer chat</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- CHAT -->
+    <section class="card chat-card" aria-label="Chat entre amis">
+      <div class="chat-header">
+        <div>
+          <h2>💬 Discussion</h2>
+          <div class="chat-sub">Ouvre plusieurs onglets du fichier pour discuter en direct • Tape <code>/bot</code> pour un message du bot</div>
+        </div>
+      </div>
+
+      <div id="messages" class="messages"></div>
+
+      <form id="chatForm" class="chat-form">
+        <input id="chatInput" type="text" maxlength="300" placeholder="Écris un message à tes amis..." autocomplete="off" required />
+        <button type="submit">Envoyer</button>
+      </form>
+    </section>
+
+    <!-- 5 JEUX -->
+    <section class="card" aria-label="Mini-jeux">
+      <div class="games-tabs" role="tablist">
+        <button class="tab-btn active" data-game="pfc" role="tab">1. Pierre-Feuille-Ciseaux</button>
+        <button class="tab-btn" data-game="morpion" role="tab">2. Morpion</button>
+        <button class="tab-btn" data-game="nombre" role="tab">3. Nombre Mystère</button>
+        <button class="tab-btn" data-game="quiz" role="tab">4. Quiz Express</button>
+        <button class="tab-btn" data-game="reflexe" role="tab">5. Réflexe 5s</button>
+      </div>
+
+      <!-- 1. PIERRE FEUILLE CISEAUX -->
+      <div id="game-pfc" class="game-panel active">
+        <h3 class="game-title">✊✋✌️ Pierre — Feuille — Ciseaux</h3>
+        <p class="game-desc">Affronte l'IA (ou annonce ton coup dans le chat pour jouer avec un ami).</p>
+        <div class="scoreboard">
+          <div class="stat"><span>Toi</span><strong id="pfcWins">0</strong></div>
+          <div class="stat"><span>Égalités</span><strong id="pfcDraws">0</strong></div>
+          <div class="stat"><span>Adversaire</span><strong id="pfcLosses">0</strong></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" data-pfc="Pierre">✊ Pierre</button>
+          <button type="button" data-pfc="Feuille">✋ Feuille</button>
+          <button type="button" data-pfc="Ciseaux">✌️ Ciseaux</button>
+          <button type="button" id="pfcReset" class="secondary">Réinitialiser</button>
+        </div>
+        <div id="pfcStatus" class="status-box">Choisis une option pour lancer une manche !</div>
+      </div>
+
+      <!-- 2. MORPION -->
+      <div id="game-morpion" class="game-panel">
+        <h3 class="game-title">⭕ Morpion (Tic-Tac-Toe)</h3>
+        <p class="game-desc">Joue à deux sur le même écran ou contre le robot.</p>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <select id="tttMode">
+            <option value="bot">Mode : Contre le Bot (O)</option>
+            <option value="pvp">Mode : 2 Joueurs (X vs O)</option>
+          </select>
+          <button type="button" id="tttReset" class="secondary">Nouvelle partie</button>
+        </div>
+        <div id="tttStatus" class="status-box">Tour du joueur X</div>
+        <div id="tttBoard" class="ttt-board"></div>
+      </div>
+
+      <!-- 3. NOMBRE MYSTERE -->
+      <div id="game-nombre" class="game-panel">
+        <h3 class="game-title">🔢 Le Nombre Mystère (1 à 100)</h3>
+        <p class="game-desc">Trouve le nombre secret avec le moins d'essais possible.</p>
+        <div class="scoreboard">
+          <div class="stat"><span>Essais</span><strong id="guessCount">0</strong></div>
+          <div class="stat"><span>Meilleur score</span><strong id="guessBest">—</strong></div>
+        </div>
+        <div class="btn-row">
+          <input id="guessInput" type="number" min="1" max="100" placeholder="Entre 1 et 100" style="width:150px;" />
+          <button type="button" id="guessBtn">Proposer</button>
+          <button type="button" id="guessNewBtn" class="secondary">Nouveau nombre</button>
+        </div>
+        <div id="guessStatus" class="status-box">J'ai choisi un nombre entre 1 et 100. À toi !</div>
+      </div>
+
+      <!-- 4. QUIZ -->
+      <div id="game-quiz" class="game-panel">
+        <h3 class="game-title">🧠 Quiz Culture Générale</h3>
+        <p class="game-desc">Enchaîne les bonnes réponses pour faire grimper ton score.</p>
+        <div class="scoreboard">
+          <div class="stat"><span>Score</span><strong id="quizScore">0</strong></div>
+          <div class="stat"><span>Série</span><strong id="quizStreak">0</strong></div>
+        </div>
+        <div id="quizQuestion" class="status-box">Chargement...</div>
+        <div id="quizOptions" class="quiz-options"></div>
+        <div id="quizFeedback" class="game-desc" style="margin-top:8px;"></div>
+        <button type="button" id="quizNextBtn" class="secondary">Question suivante</button>
+      </div>
+
+      <!-- 5. REFLEXE -->
+      <div id="game-reflexe" class="game-panel">
+        <h3 class="game-title">⚡ Sprint Clics (5 secondes)</h3>
+        <p class="game-desc">Clique le plus vite possible pendant 5 secondes et bats ton record !</p>
+        <div class="scoreboard">
+          <div class="stat"><span>Clics</span><strong id="reflexClicks">0</strong></div>
+          <div class="stat"><span>Temps</span><strong id="reflexTime">5.0s</strong></div>
+          <div class="stat"><span>Record</span><strong id="reflexBest">0</strong></div>
+        </div>
+        <div id="reflexPad" class="reflex-pad" role="button" tabindex="0">
+          <div>Clique ici pour démarrer le chrono de 5s !</div>
+          <small style="font-weight:500;color:#cbd5e1;">Puis mitraille le clic jusqu'à la fin</small>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Astuce : pour discuter avec des amis sur d'autres appareils (et non juste dans d'autres onglets locaux), héberge ce fichier ou connecte le chat à un serveur WebSocket / Firebase.
+  </footer>
+
+  <script>
+    // --- UTILITAIRES & ETAT UTILISATEUR ---
+    const pseudoInput = document.getElementById("pseudoInput");
+    const roomSelect = document.getElementById("roomSelect");
+    const savedPseudo = localStorage.getItem("qg_pseudo") || "Ami_" + Math.floor(100 + Math.random() * 900);
+    pseudoInput.value = savedPseudo;
+
+    pseudoInput.addEventListener("input", () => {
+      const clean = pseudoInput.value.trim() || "Anonyme";
+      localStorage.setItem("qg_pseudo", clean);
+    });
+
+    function getPseudo() {
+      return pseudoInput.value.trim() || "Anonyme";
+    }
+
+    function nowTime() {
+      return new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    // --- CHAT (BroadcastChannel + localStorage) ---
+    const messagesEl = document.getElementById("messages");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const clearChatBtn = document.getElementById("clearChatBtn");
+
+    let channel = new BroadcastChannel("qg_amis_" + roomSelect.value);
+
+    function storageKey() {
+      return "qg_chat_" + roomSelect.value;
+    }
+
+    function loadMessages() {
+      return JSON.parse(localStorage.getItem(storageKey()) || "[]");
+    }
+
+    function save
