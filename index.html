@@ -473,3 +473,426 @@
 
         <!-- Jeu 3 -->
         <div id="game-math" class="game-box hidden">
+          <h3>3. Calcul Mental</h3>
+          <p id="mathPrompt" class="hint" style="color: #1e293b; font-weight: 600;"></p>
+          <div class="inline-row">
+            <input id="mathAnswer" type="number" placeholder="Ta réponse" />
+            <button type="button" class="btn-green" id="mathCheckBtn">Valider</button>
+          </div>
+          <div id="mathFeedback" class="feedback"></div>
+        </div>
+
+        <!-- Jeu 4 -->
+        <div id="game-word" class="game-box hidden">
+          <h3>4. Mot Mystère (Scolaire)</h3>
+          <p id="wordClue" class="hint"></p>
+          <p id="wordMasked" style="font-size: 1.25rem; font-weight: 800; letter-spacing: 5px; margin: 8px 0;"></p>
+          <div class="inline-row">
+            <input id="wordGuess" type="text" placeholder="Propose une lettre ou le mot" />
+            <button type="button" class="btn-green" id="wordSendBtn">Tester</button>
+          </div>
+          <div id="wordFeedback" class="feedback"></div>
+          <button type="button" class="btn-grey" id="wordNewBtn" style="margin-top: 8px;">Nouveau mot</button>
+        </div>
+
+        <!-- Jeu 5 -->
+        <div id="game-pfc" class="game-box hidden">
+          <h3>5. Pierre - Feuille - Ciseaux</h3>
+          <p class="hint">Affronte l'ordinateur et partage ton résultat dans le chat.</p>
+          <div class="opts-grid" style="grid-template-columns: repeat(3, 1fr);">
+            <button type="button" class="btn-grey pfc-btn" data-choice="Pierre">Pierre</button>
+            <button type="button" class="btn-grey pfc-btn" data-choice="Feuille">Feuille</button>
+            <button type="button" class="btn-grey pfc-btn" data-choice="Ciseaux">Ciseaux</button>
+          </div>
+          <div id="pfcFeedback" class="feedback"></div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const COMPTES = {
+      'philippine.bordes': 'chatexpose2026',
+      'salamon.bulla': 'chatexpose2026'
+    };
+
+    const CHAT_KEY = 'devoirs_chat_v2';
+    const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('devoirs_chat_channel') : null;
+
+    const loginScreen = document.getElementById('loginScreen');
+    const appScreen = document.getElementById('appScreen');
+    const userZone = document.getElementById('userZone');
+    const currentUserLabel = document.getElementById('currentUserLabel');
+    const idInput = document.getElementById('idInput');
+    const passInput = document.getElementById('passInput');
+    const loginBtn = document.getElementById('loginBtn');
+    const loginError = document.getElementById('loginError');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    const subjectSelect = document.getElementById('subjectSelect');
+    const messagesEl = document.getElementById('messages');
+    const msgInput = document.getElementById('msgInput');
+    const sendMsgBtn = document.getElementById('sendMsgBtn');
+    const totalScoreEl = document.getElementById('totalScore');
+
+    let currentUser = '';
+    let score = 0;
+
+    function addPoints(pts) {
+      score += pts;
+      totalScoreEl.textContent = String(score);
+    }
+
+    function formatPseudo(id) {
+      return id
+        .split('.')
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ');
+    }
+
+    function showLoginError(msg) {
+      loginError.textContent = msg;
+      loginError.classList.remove('hidden');
+    }
+
+    function hideLoginError() {
+      loginError.classList.add('hidden');
+    }
+
+    function loadMessages() {
+      try {
+        return JSON.parse(localStorage.getItem(CHAT_KEY) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveMessages(list) {
+      localStorage.setItem(CHAT_KEY, JSON.stringify(list.slice(-120)));
+    }
+
+    function renderSingleMessage(item) {
+      const div = document.createElement('div');
+      div.className = 'msg' + (item.isGame ? ' game' : '');
+
+      const head = document.createElement('div');
+      head.className = 'msg-head';
+      head.textContent = `${item.author} • ${item.time}`;
+
+      if (item.subject) {
+        const tag = document.createElement('span');
+        tag.className = 'msg-subject';
+        tag.textContent = item.subject;
+        head.appendChild(tag);
+      }
+
+      const body = document.createElement('div');
+      body.textContent = item.text;
+
+      div.appendChild(head);
+      div.appendChild(body);
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function refreshMessages() {
+      messagesEl.innerHTML = '';
+      const list = loadMessages();
+      if (list.length === 0) {
+        renderSingleMessage({
+          author: 'Système',
+          subject: 'Bienvenue',
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          text: 'Salon prêt ! Choisis une matière et discute de tes devoirs avec tes amis.',
+          isGame: true
+        });
+      } else {
+        list.forEach(renderSingleMessage);
+      }
+    }
+
+    function sendMessage(text, isGame = false) {
+      const clean = (text || '').trim();
+      if (!clean) return;
+      const item = {
+        author: isGame ? `Jeu (${currentUser})` : currentUser,
+        subject: isGame ? 'Mini-Jeu' : subjectSelect.value,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        text: clean,
+        isGame
+      };
+      const list = loadMessages();
+      list.push(item);
+      saveMessages(list);
+      renderSingleMessage(item);
+      if (bc) bc.postMessage(item);
+    }
+
+    if (bc) {
+      bc.onmessage = () => refreshMessages();
+    }
+    window.addEventListener('storage', (e) => {
+      if (e.key === CHAT_KEY) refreshMessages();
+    });
+
+    function doLogin() {
+      hideLoginError();
+      const id = (idInput.value || '').trim().toLowerCase();
+      const pass = passInput.value || '';
+
+      if (!COMPTES[id] || COMPTES[id] !== pass) {
+        showLoginError('Identifiant ou mot de passe incorrect.');
+        return;
+      }
+
+      currentUser = formatPseudo(id);
+      currentUserLabel.textContent = currentUser;
+      passInput.value = '';
+      loginScreen.classList.add('hidden');
+      appScreen.classList.remove('hidden');
+      userZone.classList.remove('hidden');
+      refreshMessages();
+    }
+
+    loginBtn.addEventListener('click', doLogin);
+    passInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') doLogin();
+    });
+    idInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') doLogin();
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      currentUser = '';
+      appScreen.classList.add('hidden');
+      userZone.classList.add('hidden');
+      loginScreen.classList.remove('hidden');
+    });
+
+    sendMsgBtn.addEventListener('click', () => {
+      sendMessage(msgInput.value, false);
+      msgInput.value = '';
+      msgInput.focus();
+    });
+
+    msgInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        sendMessage(msgInput.value, false);
+        msgInput.value = '';
+        msgInput.focus();
+      }
+    });
+
+    // Changement d'onglet des 5 jeux
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const gameBoxes = document.querySelectorAll('.game-box');
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const targetId = 'game-' + btn.dataset.game;
+        gameBoxes.forEach(box => {
+          box.classList.toggle('hidden', box.id !== targetId);
+        });
+      });
+    });
+
+    // JEU 1 : Réflexe Chrono
+    const reflexPad = document.getElementById('reflexPad');
+    const reflexFeedback = document.getElementById('reflexFeedback');
+    let reflexState = 'idle';
+    let reflexTimer = null;
+    let reflexStart = 0;
+    let bestReflex = null;
+
+    reflexPad.addEventListener('click', () => {
+      if (reflexState === 'idle') {
+        reflexState = 'wait';
+        reflexPad.className = 'reflex-zone wait';
+        reflexPad.textContent = 'Attends le VERT...';
+        reflexTimer = setTimeout(() => {
+          reflexState = 'go';
+          reflexStart = performance.now();
+          reflexPad.className = 'reflex-zone go';
+          reflexPad.textContent = 'VERT ! CLIQUE !';
+        }, 1200 + Math.floor(Math.random() * 2200));
+      } else if (reflexState === 'wait') {
+        clearTimeout(reflexTimer);
+        reflexState = 'idle';
+        reflexPad.className = 'reflex-zone early';
+        reflexPad.textContent = 'Trop tôt ! Clique pour réessayer.';
+        reflexFeedback.textContent = 'Faux départ.';
+      } else if (reflexState === 'go') {
+        const ms = Math.round(performance.now() - reflexStart);
+        reflexState = 'idle';
+        reflexPad.className = 'reflex-zone';
+        reflexPad.textContent = `${ms} ms — Clique pour rejouer`;
+        if (bestReflex === null || ms < bestReflex) bestReflex = ms;
+        addPoints(5);
+        reflexFeedback.textContent = `Dernier : ${ms} ms • Record : ${bestReflex} ms (+5 pts)`;
+        sendMessage(`Réflexe Chrono : ${ms} ms (record : ${bestReflex} ms)`, true);
+      }
+    });
+
+    // JEU 2 : Quiz Devoirs
+    const quizList = [
+      { q: 'En géométrie, quelle est la somme des angles d’un triangle ?', opts: ['90°', '180°', '270°', '360°'], ans: 1 },
+      { q: 'Quelle est la capitale de l’Espagne ?', opts: ['Lisbonne', 'Séville', 'Madrid', 'Valence'], ans: 2 },
+      { q: 'Quel symbole chimique représente l’eau ?', opts: ['CO2', 'H2O', 'O2', 'NaCl'], ans: 1 },
+      { q: 'En anglais, que signifie "homework" ?', opts: ['Récréation', 'Devoirs', 'Cantine', 'Examen'], ans: 1 }
+    ];
+    let quizIdx = 0;
+    let quizAnswered = false;
+    const quizQ = document.getElementById('quizQ');
+    const quizOpts = document.getElementById('quizOpts');
+    const quizFeedback = document.getElementById('quizFeedback');
+
+    function drawQuiz() {
+      quizAnswered = false;
+      const item = quizList[quizIdx];
+      quizQ.textContent = `${quizIdx + 1}/${quizList.length} — ${item.q}`;
+      quizFeedback.textContent = '';
+      quizOpts.innerHTML = '';
+      item.opts.forEach((opt, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn-grey';
+        b.textContent = opt;
+        b.addEventListener('click', () => {
+          if (quizAnswered) return;
+          quizAnswered = true;
+          if (i === item.ans) {
+            addPoints(10);
+            quizFeedback.textContent = 'Bravo ! +10 pts';
+            sendMessage(`Quiz Devoirs : bonne réponse (+10 pts)`, true);
+          } else {
+            quizFeedback.textContent = `Raté, la bonne réponse était : ${item.opts[item.ans]}`;
+          }
+        });
+        quizOpts.appendChild(b);
+      });
+    }
+
+    document.getElementById('quizNextBtn').addEventListener('click', () => {
+      quizIdx = (quizIdx + 1) % quizList.length;
+      drawQuiz();
+    });
+    drawQuiz();
+
+    // JEU 3 : Calcul Mental
+    const mathPrompt = document.getElementById('mathPrompt');
+    const mathAnswer = document.getElementById('mathAnswer');
+    const mathFeedback = document.getElementById('mathFeedback');
+    let expectedMath = 0;
+
+    function newMathProblem() {
+      const a = Math.floor(Math.random() * 12) + 3;
+      const b = Math.floor(Math.random() * 12) + 2;
+      const useMult = Math.random() > 0.4;
+      if (useMult) {
+        expectedMath = a * b;
+        mathPrompt.textContent = `Combien font ${a} × ${b} ?`;
+      } else {
+        expectedMath = a + b * 2;
+        mathPrompt.textContent = `Calcule : ${a} + (${b} × 2)`;
+      }
+      mathAnswer.value = '';
+    }
+
+    document.getElementById('mathCheckBtn').addEventListener('click', () => {
+      const val = Number(mathAnswer.value);
+      if (mathAnswer.value === '' || Number.isNaN(val)) {
+        mathFeedback.textContent = 'Entre un nombre.';
+        return;
+      }
+      if (val === expectedMath) {
+        addPoints(10);
+        mathFeedback.textContent = `Exact (${expectedMath}) ! +10 pts`;
+        sendMessage(`Calcul Mental : ${expectedMath} trouvé (+10 pts)`, true);
+        newMathProblem();
+      } else {
+        mathFeedback.textContent = `Pas tout à fait, essaie encore !`;
+      }
+    });
+    newMathProblem();
+
+    // JEU 4 : Mot Mystère
+    const wordsBank = [
+      { word: 'FRACTION', clue: 'Nombre écrit avec un numérateur et un dénominateur' },
+      { word: 'ATOME', clue: 'Plus petite unité de matière en sciences' },
+      { word: 'VERBE', clue: 'Mot qui exprime une action ou un état' },
+      { word: 'CARTE', clue: 'Outil essentiel en géographie' }
+    ];
+    let currentWordObj = wordsBank[0];
+    let foundLetters = new Set();
+    const wordClue = document.getElementById('wordClue');
+    const wordMasked = document.getElementById('wordMasked');
+    const wordGuess = document.getElementById('wordGuess');
+    const wordFeedback = document.getElementById('wordFeedback');
+
+    function initWordGame() {
+      currentWordObj = wordsBank[Math.floor(Math.random() * wordsBank.length)];
+      foundLetters = new Set();
+      wordClue.textContent = `Indice : ${currentWordObj.clue}`;
+      wordFeedback.textContent = '';
+      updateWordDisplay();
+    }
+
+    function updateWordDisplay() {
+      const display = currentWordObj.word
+        .split('')
+        .map(ch => (foundLetters.has(ch) ? ch : '_'))
+        .join(' ');
+      wordMasked.textContent = display;
+      if (!display.includes('_')) {
+        addPoints(15);
+        wordFeedback.textContent = `Mot trouvé : ${currentWordObj.word} ! +15 pts`;
+        sendMessage(`Mot Mystère trouvé : ${currentWordObj.word} (+15 pts)`, true);
+      }
+    }
+
+    document.getElementById('wordSendBtn').addEventListener('click', () => {
+      const guess = (wordGuess.value || '').trim().toUpperCase();
+      wordGuess.value = '';
+      if (!guess) return;
+      if (guess === currentWordObj.word) {
+        currentWordObj.word.split('').forEach(c => foundLetters.add(c));
+        updateWordDisplay();
+      } else if (guess.length === 1 && currentWordObj.word.includes(guess)) {
+        foundLetters.add(guess);
+        wordFeedback.textContent = `Bien joué, la lettre "${guess}" y est !`;
+        updateWordDisplay();
+      } else {
+        wordFeedback.textContent = `"${guess}" ne correspond pas.`;
+      }
+    });
+
+    document.getElementById('wordNewBtn').addEventListener('click', initWordGame);
+    initWordGame();
+
+    // JEU 5 : Pierre - Feuille - Ciseaux
+    const pfcFeedback = document.getElementById('pfcFeedback');
+    const pfcChoices = ['Pierre', 'Feuille', 'Ciseaux'];
+    document.querySelectorAll('.pfc-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const player = btn.dataset.choice;
+        const bot = pfcChoices[Math.floor(Math.random() * pfcChoices.length)];
+        let outcome = 'Égalité';
+        if (
+          (player === 'Pierre' && bot === 'Ciseaux') ||
+          (player === 'Feuille' && bot === 'Pierre') ||
+          (player === 'Ciseaux' && bot === 'Feuille')
+        ) {
+          outcome = 'Victoire';
+          addPoints(5);
+        } else if (player !== bot) {
+          outcome = 'Défaite';
+        }
+        pfcFeedback.textContent = `Toi : ${player} • Bot : ${bot} → ${outcome}`;
+        sendMessage(`PFC : ${player} contre ${bot} (${outcome})`, true);
+      });
+    });
+  </script>
+</body>
+</html>
