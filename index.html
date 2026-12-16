@@ -227,10 +227,17 @@
       gap: 8px;
       margin-bottom: 10px;
       flex-wrap: wrap;
+      align-items: center;
     }
 
     .subject-row select {
       max-width: 210px;
+    }
+
+    .sync-badge {
+      font-size: 0.78rem;
+      color: var(--pn-muted);
+      margin-left: auto;
     }
 
     #messages {
@@ -417,7 +424,7 @@
       <section class="panel">
         <h2>Discussion Devoirs</h2>
         <div class="subject-row">
-          <label for="subjectSelect" style="align-self: center; font-size: 0.86rem; font-weight: 600;">Matière :</label>
+          <label for="subjectSelect" style="font-size: 0.86rem; font-weight: 600;">Matière :</label>
           <select id="subjectSelect">
             <option value="Maths">Maths</option>
             <option value="Français">Français</option>
@@ -426,6 +433,7 @@
             <option value="Anglais">Anglais</option>
             <option value="Général">Général</option>
           </select>
+          <span id="syncBadge" class="sync-badge">Mode local</span>
         </div>
         <div id="messages"></div>
         <div class="chat-send">
@@ -496,14 +504,27 @@
     </div>
   </main>
 
-  <script>
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    const SUPABASE_URL = 'TON_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'TA_CLE_ANON_PUBLIQUE';
+
+    const hasCloudConfig =
+      SUPABASE_URL &&
+      SUPABASE_ANON_KEY &&
+      !SUPABASE_URL.includes('TON_SUPABASE_URL') &&
+      !SUPABASE_ANON_KEY.includes('TA_CLE_ANON_PUBLIQUE');
+
+    const supabase = hasCloudConfig ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
     const COMPTES = {
       'philippine.bordes': 'chatexpose2026',
       'salamon.bulla': 'chatexpose2026',
       'vincent.montarou': 'chatexpose2026'
     };
 
-    const CHAT_KEY = 'devoirs_chat_v2';
+    const CHAT_KEY = 'devoirs_chat_v3';
     const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('devoirs_chat_channel') : null;
 
     const loginScreen = document.getElementById('loginScreen');
@@ -517,13 +538,16 @@
     const logoutBtn = document.getElementById('logoutBtn');
 
     const subjectSelect = document.getElementById('subjectSelect');
+    const syncBadge = document.getElementById('syncBadge');
     const messagesEl = document.getElementById('messages');
     const msgInput = document.getElementById('msgInput');
     const sendMsgBtn = document.getElementById('sendMsgBtn');
     const totalScoreEl = document.getElementById('totalScore');
 
+    const renderedKeys = new Set();
     let currentUser = '';
     let score = 0;
+    let realtimeStarted = false;
 
     function addPoints(pts) {
       score += pts;
@@ -546,7 +570,7 @@
       loginError.classList.add('hidden');
     }
 
-    function loadMessages() {
+    function loadLocalMessages() {
       try {
         return JSON.parse(localStorage.getItem(CHAT_KEY) || '[]');
       } catch (e) {
@@ -554,11 +578,29 @@
       }
     }
 
-    function saveMessages(list) {
-      localStorage.setItem(CHAT_KEY, JSON.stringify(list.slice(-120)));
+    function saveLocalMessages(list) {
+      localStorage.setItem(CHAT_KEY, JSON.stringify(list.slice(-150)));
     }
 
-    function renderSingleMessage(item) {
+    function normalizeRow(row) {
+      const dateObj = row.created_at ? new Date(row.created_at) : new Date();
+      const timeStr = row.time || dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const key = row.id ? String(row.id) : `${row.author}|${timeStr}|${row.content || row.text}`;
+      return {
+        key,
+        author: row.author,
+        subject: row.subject || 'Général',
+        time: timeStr,
+        text: row.content ?? row.text ?? '',
+        isGame: Boolean(row.is_game ?? row.isGame)
+      };
+    }
+
+    function appendMessageIfNew(rawRow) {
+      const item = normalizeRow(rawRow);
+      if (renderedKeys.has(item.key)) return;
+      renderedKeys.add(item.key);
+
       const div = document.createElement('div');
       div.className = 'msg' + (item.isGame ? ' game' : '');
 
@@ -582,47 +624,95 @@
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
-    function refreshMessages() {
+    async function loadMessagesHistory() {
       messagesEl.innerHTML = '';
-      const list = loadMessages();
-      if (list.length === 0) {
-        renderSingleMessage({
+      renderedKeys.clear();
+
+      if (supabase) {
+        syncBadge.textContent = 'Base en ligne active';
+        const { data, error } = await supabase
+          .from('messages')
+          .select('*')
+          .order('created_at', { ascending: true })
+          .limit(150);
+
+        if (!error && data && data.length > 0) {
+          data.forEach(appendMessageIfNew);
+          return;
+        }
+      } else {
+        syncBadge.textContent = 'Sauvegarde locale';
+      }
+
+      const localList = loadLocalMessages();
+      if (localList.length === 0) {
+        appendMessageIfNew({
+          id: 'welcome-msg',
           author: 'Système',
           subject: 'Bienvenue',
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          text: 'Salon prêt ! Choisis une matière et discute de tes devoirs avec tes amis.',
-          isGame: true
+          content: supabase
+            ? 'Salon connecté à ta base : les messages restent enregistrés.'
+            : 'Mode local actif : renseigne SUPABASE_URL et TA_CLE_ANON_PUBLIQUE pour garder les messages en ligne avec tes amis.',
+          is_game: true
         });
       } else {
-        list.forEach(renderSingleMessage);
+        localList.forEach(appendMessageIfNew);
       }
     }
 
-    function sendMessage(text, isGame = false) {
+    function startRealtimeIfNeeded() {
+      if (!supabase || realtimeStarted) return;
+      realtimeStarted = true;
+      supabase
+        .channel('devoirs-messages-live')
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'messages' },
+          (payload) => appendMessageIfNew(payload.new)
+        )
+        .subscribe();
+    }
+
+    async function sendMessage(text, isGame = false) {
       const clean = (text || '').trim();
       if (!clean) return;
-      const item = {
+
+      const payload = {
         author: isGame ? `Jeu (${currentUser})` : currentUser,
         subject: isGame ? 'Mini-Jeu' : subjectSelect.value,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        text: clean,
-        isGame
+        content: clean,
+        is_game: isGame,
+        created_at: new Date().toISOString()
       };
-      const list = loadMessages();
-      list.push(item);
-      saveMessages(list);
-      renderSingleMessage(item);
-      if (bc) bc.postMessage(item);
+
+      appendMessageIfNew(payload);
+
+      const localList = loadLocalMessages();
+      localList.push(payload);
+      saveLocalMessages(localList);
+      if (bc) bc.postMessage(payload);
+
+      if (supabase) {
+        await supabase.from('messages').insert({
+          author: payload.author,
+          subject: payload.subject,
+          content: payload.content,
+          is_game: payload.is_game
+        });
+      }
     }
 
     if (bc) {
-      bc.onmessage = () => refreshMessages();
+      bc.onmessage = (ev) => appendMessageIfNew(ev.data);
     }
     window.addEventListener('storage', (e) => {
-      if (e.key === CHAT_KEY) refreshMessages();
+      if (e.key === CHAT_KEY) {
+        loadLocalMessages().forEach(appendMessageIfNew);
+      }
     });
 
-    function doLogin() {
+    async function doLogin() {
       hideLoginError();
       const id = (idInput.value || '').trim().toLowerCase();
       const pass = passInput.value || '';
@@ -638,7 +728,8 @@
       loginScreen.classList.add('hidden');
       appScreen.classList.remove('hidden');
       userZone.classList.remove('hidden');
-      refreshMessages();
+      await loadMessagesHistory();
+      startRealtimeIfNeeded();
     }
 
     loginBtn.addEventListener('click', doLogin);
@@ -656,16 +747,18 @@
       loginScreen.classList.remove('hidden');
     });
 
-    sendMsgBtn.addEventListener('click', () => {
-      sendMessage(msgInput.value, false);
+    sendMsgBtn.addEventListener('click', async () => {
+      const val = msgInput.value;
       msgInput.value = '';
+      await sendMessage(val, false);
       msgInput.focus();
     });
 
-    msgInput.addEventListener('keydown', (e) => {
+    msgInput.addEventListener('keydown', async (e) => {
       if (e.key === 'Enter') {
-        sendMessage(msgInput.value, false);
+        const val = msgInput.value;
         msgInput.value = '';
+        await sendMessage(val, false);
         msgInput.focus();
       }
     });
@@ -690,7 +783,7 @@
     let reflexStart = 0;
     let bestReflex = null;
 
-    reflexPad.addEventListener('click', () => {
+    reflexPad.addEventListener('click', async () => {
       if (reflexState === 'idle') {
         reflexState = 'wait';
         reflexPad.className = 'reflex-zone wait';
@@ -715,7 +808,7 @@
         if (bestReflex === null || ms < bestReflex) bestReflex = ms;
         addPoints(5);
         reflexFeedback.textContent = `Dernier : ${ms} ms • Record : ${bestReflex} ms (+5 pts)`;
-        sendMessage(`Réflexe Chrono : ${ms} ms (record : ${bestReflex} ms)`, true);
+        await sendMessage(`Réflexe Chrono : ${ms} ms (record : ${bestReflex} ms)`, true);
       }
     });
 
@@ -742,13 +835,13 @@
         b.type = 'button';
         b.className = 'btn-grey';
         b.textContent = opt;
-        b.addEventListener('click', () => {
+        b.addEventListener('click', async () => {
           if (quizAnswered) return;
           quizAnswered = true;
           if (i === item.ans) {
             addPoints(10);
             quizFeedback.textContent = 'Bravo ! +10 pts';
-            sendMessage(`Quiz Devoirs : bonne réponse (+10 pts)`, true);
+            await sendMessage(`Quiz Devoirs : bonne réponse (+10 pts)`, true);
           } else {
             quizFeedback.textContent = `Raté, la bonne réponse était : ${item.opts[item.ans]}`;
           }
@@ -782,7 +875,7 @@
       mathAnswer.value = '';
     }
 
-    document.getElementById('mathCheckBtn').addEventListener('click', () => {
+    document.getElementById('mathCheckBtn').addEventListener('click', async () => {
       const val = Number(mathAnswer.value);
       if (mathAnswer.value === '' || Number.isNaN(val)) {
         mathFeedback.textContent = 'Entre un nombre.';
@@ -791,7 +884,7 @@
       if (val === expectedMath) {
         addPoints(10);
         mathFeedback.textContent = `Exact (${expectedMath}) ! +10 pts`;
-        sendMessage(`Calcul Mental : ${expectedMath} trouvé (+10 pts)`, true);
+        await sendMessage(`Calcul Mental : ${expectedMath} trouvé (+10 pts)`, true);
         newMathProblem();
       } else {
         mathFeedback.textContent = `Pas tout à fait, essaie encore !`;
@@ -820,7 +913,7 @@
       updateWordDisplay();
     }
 
-    function updateWordDisplay() {
+    async function updateWordDisplay() {
       const display = currentWordObj.word
         .split('')
         .map(ch => (foundLetters.has(ch) ? ch : '_'))
@@ -829,21 +922,21 @@
       if (!display.includes('_')) {
         addPoints(15);
         wordFeedback.textContent = `Mot trouvé : ${currentWordObj.word} ! +15 pts`;
-        sendMessage(`Mot Mystère trouvé : ${currentWordObj.word} (+15 pts)`, true);
+        await sendMessage(`Mot Mystère trouvé : ${currentWordObj.word} (+15 pts)`, true);
       }
     }
 
-    document.getElementById('wordSendBtn').addEventListener('click', () => {
+    document.getElementById('wordSendBtn').addEventListener('click', async () => {
       const guess = (wordGuess.value || '').trim().toUpperCase();
       wordGuess.value = '';
       if (!guess) return;
       if (guess === currentWordObj.word) {
         currentWordObj.word.split('').forEach(c => foundLetters.add(c));
-        updateWordDisplay();
+        await updateWordDisplay();
       } else if (guess.length === 1 && currentWordObj.word.includes(guess)) {
         foundLetters.add(guess);
         wordFeedback.textContent = `Bien joué, la lettre "${guess}" y est !`;
-        updateWordDisplay();
+        await updateWordDisplay();
       } else {
         wordFeedback.textContent = `"${guess}" ne correspond pas.`;
       }
@@ -855,7 +948,7 @@
     const pfcFeedback = document.getElementById('pfcFeedback');
     const pfcChoices = ['Pierre', 'Feuille', 'Ciseaux'];
     document.querySelectorAll('.pfc-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const player = btn.dataset.choice;
         const bot = pfcChoices[Math.floor(Math.random() * pfcChoices.length)];
         let outcome = 'Égalité';
@@ -870,7 +963,7 @@
           outcome = 'Défaite';
         }
         pfcFeedback.textContent = `Toi : ${player} • Bot : ${bot} → ${outcome}`;
-        sendMessage(`PFC : ${player} contre ${bot} (${outcome})`, true);
+        await sendMessage(`PFC : ${player} contre ${bot} (${outcome})`, true);
       });
     });
   </script>
