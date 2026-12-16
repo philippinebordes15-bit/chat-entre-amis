@@ -36,7 +36,6 @@
       display: none !important;
     }
 
-    /* Bandeau supérieur style Pronote */
     .topbar {
       background: var(--pn-green);
       color: #ffffff;
@@ -72,7 +71,6 @@
       font-size: 0.9rem;
     }
 
-    /* Connexion */
     .login-container {
       max-width: 420px;
       margin: 48px auto;
@@ -189,7 +187,6 @@
       font-size: 0.86rem;
     }
 
-    /* Espace principal */
     .app-wrap {
       max-width: 1140px;
       margin: 20px auto 36px;
@@ -294,7 +291,6 @@
       flex: 1;
     }
 
-    /* Onglets des 5 jeux */
     .game-tabs {
       display: flex;
       flex-wrap: wrap;
@@ -395,7 +391,6 @@
     </div>
   </header>
 
-  <!-- Connexion -->
   <div id="loginScreen" class="login-container">
     <section class="login-card">
       <div class="login-head">
@@ -417,11 +412,8 @@
     </section>
   </div>
 
-  <!-- Application -->
   <main id="appScreen" class="app-wrap hidden">
     <div class="main-grid">
-
-      <!-- Chat Devoirs -->
       <section class="panel">
         <h2>Discussion Devoirs</h2>
         <div class="subject-row">
@@ -442,7 +434,6 @@
         </div>
       </section>
 
-      <!-- 5 Mini-Jeux -->
       <section class="panel">
         <h2>5 Mini-Jeux (<span id="totalScore">0</span> pts)</h2>
 
@@ -454,7 +445,6 @@
           <button type="button" class="tab-btn" data-game="pfc">5. PFC</button>
         </div>
 
-        <!-- Jeu 1 -->
         <div id="game-reflex" class="game-box">
           <h3>1. Réflexe Chrono</h3>
           <p class="hint">Clique dès que la zone passe au vert.</p>
@@ -462,7 +452,6 @@
           <div id="reflexFeedback" class="feedback">Record : aucun</div>
         </div>
 
-        <!-- Jeu 2 -->
         <div id="game-quiz" class="game-box hidden">
           <h3>2. Quiz Devoirs</h3>
           <p id="quizQ" class="hint" style="color: #1e293b; font-weight: 600;"></p>
@@ -471,7 +460,6 @@
           <button type="button" class="btn-grey" id="quizNextBtn" style="margin-top: 8px;">Question suivante</button>
         </div>
 
-        <!-- Jeu 3 -->
         <div id="game-math" class="game-box hidden">
           <h3>3. Calcul Mental</h3>
           <p id="mathPrompt" class="hint" style="color: #1e293b; font-weight: 600;"></p>
@@ -482,7 +470,6 @@
           <div id="mathFeedback" class="feedback"></div>
         </div>
 
-        <!-- Jeu 4 -->
         <div id="game-word" class="game-box hidden">
           <h3>4. Mot Mystère (Scolaire)</h3>
           <p id="wordClue" class="hint"></p>
@@ -495,7 +482,6 @@
           <button type="button" class="btn-grey" id="wordNewBtn" style="margin-top: 8px;">Nouveau mot</button>
         </div>
 
-        <!-- Jeu 5 -->
         <div id="game-pfc" class="game-box hidden">
           <h3>5. Pierre - Feuille - Ciseaux</h3>
           <p class="hint">Affronte l'ordinateur et partage ton résultat dans le chat.</p>
@@ -506,7 +492,6 @@
           </div>
           <div id="pfcFeedback" class="feedback"></div>
         </div>
-
       </section>
     </div>
   </main>
@@ -685,7 +670,6 @@
       }
     });
 
-    // Changement d'onglet des 5 jeux
     const tabBtns = document.querySelectorAll('.tab-btn');
     const gameBoxes = document.querySelectorAll('.game-box');
     tabBtns.forEach((btn) => {
@@ -699,7 +683,6 @@
       });
     });
 
-    // JEU 1 : Réflexe Chrono
     const reflexPad = document.getElementById('reflexPad');
     const reflexFeedback = document.getElementById('reflexFeedback');
     let reflexState = 'idle';
@@ -736,7 +719,6 @@
       }
     });
 
-    // JEU 2 : Quiz Devoirs
     const quizList = [
       { q: 'En géométrie, quelle est la somme des angles d’un triangle ?', opts: ['90°', '180°', '270°', '360°'], ans: 1 },
       { q: 'Quelle est la capitale de l’Espagne ?', opts: ['Lisbonne', 'Séville', 'Madrid', 'Valence'], ans: 2 },
@@ -781,7 +763,6 @@
     });
     drawQuiz();
 
-    // JEU 3 : Calcul Mental
     const mathPrompt = document.getElementById('mathPrompt');
     const mathAnswer = document.getElementById('mathAnswer');
     const mathFeedback = document.getElementById('mathFeedback');
@@ -818,7 +799,6 @@
     });
     newMathProblem();
 
-    // JEU 4 : Mot Mystère
     const wordsBank = [
       { word: 'FRACTION', clue: 'Nombre écrit avec un numérateur et un dénominateur' },
       { word: 'ATOME', clue: 'Plus petite unité de matière en sciences' },
@@ -872,7 +852,6 @@
     document.getElementById('wordNewBtn').addEventListener('click', initWordGame);
     initWordGame();
 
-    // JEU 5 : Pierre - Feuille - Ciseaux
     const pfcFeedback = document.getElementById('pfcFeedback');
     const pfcChoices = ['Pierre', 'Feuille', 'Ciseaux'];
     document.querySelectorAll('.pfc-btn').forEach((btn) => {
