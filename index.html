@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Espace Élèves — Devoirs & Jeux</title>
+  <style>
+    :root {
+      --pn-green: #007d57;
+      --pn-green-dark: #005c40;
+      --pn-bg: #eef2f5;
+      --pn-card: #ffffff;
+      --pn-text: #1e293b;
+      --pn-muted: #64748b;
+      --pn-border: #cbd5e1;
+      --pn-blue: #0284c7;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --wait: #eab308;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--pn-bg);
+      color: var(--pn-text);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .topbar {
+      background: var(--pn-green);
+      color: #ffffff;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .brand-tag {
+      background: #ffffff;
+      color: var(--pn-green);
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .user-zone {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    .login-container {
+      max-width: 420px;
+      margin: 48px auto;
+      padding: 0 16px;
+    }
+
+    .login-card {
+      background: var(--pn-card);
+      border: 1px solid var(--pn-border);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    .login-head {
+      background: var(--pn-green);
+      color: #ffffff;
+      padding: 18px 20px;
+    }
+
+    .login-head h1 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    .login-head p {
+      margin: 5px 0 0;
+      font-size: 0.85rem;
+      opacity: 0.92;
+    }
+
+    .login-form {
+      padding: 20px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #334155;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--pn-border);
+      border-radius: 5px;
+      font-size: 0.95rem;
+      background: #ffffff;
+      color: var(--pn-text);
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--pn-green);
+      box-shadow: 0 0 0 3px rgba(0, 125, 87, 0.15);
+    }
+
+    button {
+      border: none;
+      border-radius: 5px;
+      padding: 9px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-green {
+      background: var(--pn-green);
+      color: #ffffff;
+    }
+
+    .btn-green:hover {
+      background: var(--pn-green-dark);
+    }
+
+    .btn-full {
+      width: 100%;
+      padding: 11px;
+    }
+
+    .btn-grey {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .btn-grey:hover {
+      background: #cbd5e1;
+    }
+
+    .btn-logout {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      padding: 6px 11px;
+      font-size: 0.84rem;
+    }
+
+    .btn-logout:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .error-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 5px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: var(--danger);
+      font-size: 0.86rem;
+    }
+
+    .app-wrap {
+      max-width: 1140px;
+      margin: 20px auto 36px;
+      padding: 0 16px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--pn-card);
+      border: 1px solid var(--pn-border);
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      color: var(--pn-green);
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+
+    .subject-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .subject-row select {
+      max-width: 210px;
+    }
+
+    .sync-badge {
+      font-size: 0.78rem;
+      color: var(--pn-muted);
+      margin-left: auto;
+    }
+
+    #messages {
+      height: 390px;
+      overflow-y: auto;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .msg {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid var(--pn-green);
+      border-radius: 5px;
+      padding: 8px 11px;
+      line-height: 1.4;
+    }
+
+    .msg.game {
+      border-left-color: var(--pn-blue);
+      background: #f0f9ff;
+    }
+
+    .msg-head {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--pn-green);
+      margin-bottom: 3px;
+    }
+
+    .msg.game .msg-head {
+      color: var(--pn-blue);
+    }
+
+    .msg-subject {
+      display: inline-block;
+      background: #ecfdf5;
+      color: var(--pn-green-dark);
+      border: 1px solid #a7f3d0;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 0.72rem;
+      margin-left: 6px;
+    }
+
+    .chat-send {
+      display: flex;
+      gap: 8px;
+    }
+
+    .chat-send input {
+      flex: 1;
+    }
+
+    .game-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+    }
+
+    .tab-btn.active {
+      background: var(--pn-green);
+      color: #ffffff;
+    }
+
+    .game-box {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 14px;
+      background: #f8fafc;
+    }
+
+    .game-box h3 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+    }
+
+    .hint {
+      font-size: 0.86rem;
+      color: var(--pn-muted);
+      margin: 6px 0 10px;
+      line-height: 1.35;
+    }
+
+    .runner-canvas {
+      display: block;
+      width: 100%;
+      max-width: 340px;
+      height: 360px;
+      margin: 8px auto;
+      border-radius: 8px;
+      border: 2px solid #0f172a;
+      background: #1e293b;
+    }
+
+    .runner-controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      max-width: 340px;
+      margin: 8px auto 0;
+    }
+
+    .c4-cols {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+
+    .c4-col-btn {
+      padding: 6px 4px;
+      font-size: 0.8rem;
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .c4-col-btn:hover {
+      background: #cbd5e1;
+    }
+
+    .c4-board {
+      background: #1d4ed8;
+      padding: 8px;
+      border-radius: 8px;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      border: 2px solid #1e3a8a;
+    }
+
+    .c4-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 2px solid #1e3a8a;
+      cursor: pointer;
+    }
+
+    .c4-cell.p1 {
+      background: #ef4444;
+    }
+
+    .c4-cell.p2 {
+      background: #facc15;
+    }
+
+    .reflex-zone {
+      height: 86px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      border: 2px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      padding: 10px;
+      margin: 10px 0;
+    }
+
+    .reflex-zone.wait { background: #fef08a; border-color: var(--wait); }
+    .reflex-zone.go { background: #bbf7d0; border-color: var(--success); color: #14532d; }
+    .reflex-zone.early { background: #fecaca; border-color: var(--danger); color: #7f1d1d; }
+
+    .opts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    @media (max-width: 520px) {
+      .opts-grid { grid-template-columns: 1fr; }
+    }
+
+    .inline-row {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .inline-row input {
+      flex: 1;
+    }
+
+    .feedback {
+      margin-top: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-tag">PRONOTE STYLE</span>
+      <span>Entraide Devoirs & 5 Mini-Jeux</span>
+    </div>
+    <div id="userZone" class="user-zone hidden">
+      <span id="currentUserLabel"></span>
+      <button type="button" class="btn-logout" id="logoutBtn">Déconnexion</button>
+    </div>
+  </header>
+
+  <div id="loginScreen" class="login-container">
+    <section class="login-card">
+      <div class="login-head">
+        <h1>Connexion espace élèves</h1>
+        <p>Identifie-toi pour accéder aux devoirs et aux jeux</p>
+      </div>
+      <div class="login-form">
+        <div class="field">
+          <label for="idInput">Identifiant</label>
+          <input id="idInput" type="text" placeholder="prenom.nom" autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="passInput">Mot de passe</label>
+          <input id="passInput" type="password" placeholder="Mot de passe" autocomplete="current-password" />
+        </div>
+        <button type="button" class="btn-green btn-full" id="loginBtn">Se connecter</button>
+        <div id="loginError" class="error-box hidden"></div>
+      </div>
+    </section>
+  </div>
+
+  <main id="appScreen" class="app-wrap hidden">
+    <div class="main-grid">
+      <section class="panel">
+        <h2>Discussion Devoirs</h2>
+        <div class="subject-row">
+          <label for="subjectSelect" style="font-size: 0.86rem; font-weight: 600;">Matière :</label>
+          <select id="subjectSelect">
+            <option value="Maths">Maths</option>
+            <option value="Français">Français</option>
+            <option value="Histoire-Géo">Histoire-Géo</option>
+            <option value="SVT / Physique">SVT / Physique</option>
+            <option value="Anglais">Anglais</option>
+            <option value="Général">Général</option>
+          </select>
+          <span id="syncBadge" class="sync-badge">Mode local</span>
+        </div>
+        <div id="messages"></div>
+        <div class="chat-send">
+          <input id="msgInput" type="text" placeholder="Pose une question sur un devoir ou partage une astuce..." autocomplete="off" />
+          <button type="button" class="btn-green" id="sendMsgBtn">Envoyer</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>5 Mini-Jeux (<span id="totalScore">0</span> pts)</h2>
+
+        <div class="game-tabs">
+          <button type="button" class="tab-btn active" data-game="runner">1. Subway Run</button>
+          <button type="button" class="tab-btn" data-game="c4">2. Puissance 4</button>
+          <button type="button" class="tab-btn" data-game="reflex">3. Réflexe</button>
+          <button type="button" class="tab-btn" data-game="quiz">4. Quiz Devoirs</button>
+          <button type="button" class="tab-btn" data-game="math">5. Calcul</button>
+        </div>
+
+        <div id="game-runner" class="game-box">
+          <h3>1. Subway Run (3 voies)</h3>
+          <p class="hint">Flèches <strong>←</strong> / <strong>→</strong> pour changer de voie, <strong>↑</strong> ou <strong>Espace</strong> pour sauter les obstacles bas. Ramasse les pièces dorées !</p>
+          <canvas id="runnerCanvas" class="runner-canvas" width="340" height="360"></canvas>
+          <div class="runner-controls">
+            <button type="button" class="btn-grey" id="runLeftBtn">← Gauche</button>
+            <button type="button" class="btn-grey" id="runJumpBtn">↑ Saut</button>
+            <button type="button" class="btn-grey" id="runRightBtn">Droite →</button>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px;">
+            <div id="runnerFeedback" class="feedback" style="margin: 0;">Clique sur Démarrer pour lancer la course.</div>
+            <button type="button" class="btn-green" id="runStartBtn">Démarrer</button>
+          </div>
+        </div>
+
+        <div id="game-c4" class="game-box hidden">
+          <h3>2. Puissance 4 vs Ordi</h3>
+          <p class="hint">Toi : <strong>Rouge</strong> • Ordi : <strong>Jaune</strong>. Aligne 4 jetons !</p>
+          <div id="c4Cols" class="c4-cols"></div>
+          <div id="c4Board" class="c4-board"></div>
+          <div id="c4Feedback" class="feedback">À toi de jouer !</div>
+          <button type="button" class="btn-grey" id="c4ResetBtn" style="margin-top: 8px;">Nouvelle partie</button>
+        </div>
+
+        <div id="game-reflex" class="game-box hidden">
+          <h3>3. Réflexe Chrono</h3>
+          <p class="hint">Clique dès que la zone passe au vert.</p>
+          <div id="reflexPad" class="reflex-zone">Clique ici pour démarrer</div>
+          <div id="reflexFeedback" class="feedback">Record : aucun</div>
+        </div>
+
+        <div id="game-quiz" class="game-box hidden">
+          <h3>4. Quiz Devoirs</h3>
+          <p id="quizQ" class="hint" style="color: #1e293b; font-weight: 600;"></p>
+          <div id="quizOpts" class="opts-grid"></div>
+          <div id="quizFeedback" class="feedback"></div>
+          <button type="button" class="btn-grey" id="quizNextBtn" style="margin-top: 8px;">Question suivante</button>
+        </div>
+
+        <div id="game-math" class="game-box hidden">
+          <h3>5. Calcul Mental</h3>
+          <p id="mathPrompt" class="hint" style="color: #1e293b; font-weight: 600;"></p>
+          <div class="inline-row">
+            <input id="mathAnswer" type="number" placeholder="Ta réponse" />
+            <button type="button" class="btn-green" id="mathCheckBtn">Valider</button>
+          </div>
+          <div id="mathFeedback" class="feedback"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    const SUPABASE_URL = 'https://ddytfbmatpcrelwkpiul.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRkeXRmYm1hdHBjcmVsd2twaXVsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNzI3OTMsImV4cCI6MjExMjg0ODc5M30.nq7N-v6t-ZcQt5SkGR9LDVGSDrDg0tU_ApCrzgfzzik';
+
+    const hasCloudConfig = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+    const supabase = hasCloudConfig ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    const COMPTES = {
+      'philippine.bordes': 'chatexpose2026',
+      'salamon.bulla': 'chatexpose2026',
+      'vincent.montarou': 'chatexpose2026',
+      'tayra.puche': 'chatexpose2026'
+    };
+
+    const CHAT_KEY = 'devoirs_chat_v3';
+    const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('devoirs_chat_channel') : null;
+
+    const loginScreen = document.getElementById('loginScreen');
+    const appScreen = document.getElementById('appScreen');
+    const userZone = document.getElementById('userZone');
+    const currentUserLabel = document.getElementById('currentUserLabel');
+    const idInput = document.getElementById('idInput');
+    const passInput = document.getElementById('passInput');
+    const loginBtn = document.getElementById('loginBtn');
+    const loginError = document.getElementById('loginError');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    const subjectSelect = document.getElementById('subjectSelect');
+    const syncBadge = document.getElementById('syncBadge');
+    const messagesEl = document.getElementById('messages');
+    const msgInput = document.getElementById('msgInput');
+    const sendMsgBtn = document.getElementById('sendMsgBtn');
+    const totalScoreEl = document.getElementById('totalScore');
+
+    const renderedKeys = new Set();
+    let currentUser = '';
+    let score = 0;
+    let realtimeStarted = false;
+
+    function addPoints(pts) {
+      score += pts;
+      totalScoreEl.textContent = String(score);
+    }
+
+    function formatPseudo(id) {
+      return id
+        .split('.')
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ');
+    }
+
+    function showLoginError(msg) {
+      loginError.textContent = msg;
+      loginError.classList.remove('hidden');
+    }
+
+    function hideLoginError() {
+      loginError.classList.add('hidden');
+    }
+
+    function loadLocalMessages() {
+      try {
+        return JSON.parse(localStorage.getItem(CHAT_KEY) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLocalMessages(list) {
+      localStorage.setItem(CHAT_KEY, JSON.stringify(list.slice(-150)));
+    }
+
+    function normalizeRow(row) {
+      const dateObj = row.created_at ? new Date(row.created_at) : new Date();
+      const timeStr = row.time || dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const key = row.id ? String(row.id) : `${row.author}|${timeStr}|${row.content || row.text}`;
+      return {
+        key,
+        author: row.author,
+        subject: row.subject || 'Général',
+        time: timeStr,
+        text: row.content ?? row.text ?? '',
+        isGame: Boolean(row.is_game ?? row.isGame)
+      };
+    }
+
+    function appendMessageIfNew(rawRow) {
+      const item = normalizeRow(rawRow);
+      if (renderedKeys.has(item.key)) return;
+      renderedKeys.add(item.key);
+
+      const div = document.createElement('div');
+      div.className = 'msg' + (item.isGame ? ' game' : '');
+
+      const head = document.createElement('div');
+      head.className = 'msg-head';
+      head.textContent = `${item.author} • ${item.time}`;
+
+      if (item.subject) {
+        const tag = document.createElement('span');
+        tag.className = 'msg-subject';
+        tag.textContent = item.subject;
+        head.appendChild(tag);
+      }
+
+      const body = document.createElement('div');
+      body.textContent = item.text;
+
+      div.appendChild(head);
+      div.appendChild(body);
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    async function loadMessagesHistory() {
+      messagesEl.innerHTML = '';
+      renderedKeys.clear();
+
+      if (supabase) {
+        syncBadge.textContent = 'Base en ligne active';
+        const { data, error } = await supabase
+          .from('messages')
+          .select('*')
+          .order('created_at', { ascending: true })
+          .limit(150);
+
+        if (!error && data) {
+          data.forEach(appendMessageIfNew);
+          return;
+        }
+      } else {
+        syncBadge.textContent = 'Sauvegarde locale';
+      }
+
+      const localList = loadLocalMessages();
+      if (localList.length === 0) {
+        appendMessageIfNew({
+          id: 'welcome-msg',
+          author: 'Système',
+          subject: 'Bienvenue',
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          content: supabase
+            ? 'Salon connecté à ta base : les messages restent enregistrés.'
+            : 'Mode local actif.',
+          is_game: true
+        });
+      } else {
+        localList.forEach(appendMessageIfNew);
+      }
+    }
+
+    function startRealtimeIfNeeded() {
+      if (!supabase || realtimeStarted) return;
+      realtimeStarted = true;
+      supabase
+        .channel('devoirs-messages-live')
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'messages' },
+          (payload) => appendMessageIfNew(payload.new)
+        )
+        .subscribe();
+    }
+
+    async function sendMessage(text, isGame = false) {
+      const clean = (text || '').trim();
+      if (!clean) return;
+
+      const payload = {
